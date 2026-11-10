@@ -475,3 +475,319 @@ export async function revokePlatformCeoClaim(
   revalidatePath("/audit");
   return { success: true, organizationId };
 }
+
+
+export type OrganizationHealthCheckItem = {
+  key: string;
+  label: string;
+  status: "pass" | "warning" | "fail";
+  detail: string;
+};
+
+export type OrganizationHealthCheckResult =
+  | {
+      success: true;
+      organizationId: string;
+      status: "healthy" | "degraded" | "unreachable" | "missing";
+      checkedAt: string;
+      checks: OrganizationHealthCheckItem[];
+      metrics: {
+        roles: number;
+        permissions: number;
+        delegationRules: number;
+        enabledPillars: number;
+        workspaceSettings: number;
+      } | null;
+      driftItems: string[];
+    }
+  | { success: false; error: string };
+
+export async function runOrganizationHealthCheck(
+  organizationId: string,
+): Promise<OrganizationHealthCheckResult> {
+  const actor = await requirePlatformAdmin();
+
+  if (!hasLifestyleAdminConfiguration()) {
+    return { success: false, error: "Lifestyle customer-project credentials are not configured." };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) {
+    return { success: false, error: "Choose a valid organization." };
+  }
+
+  const cp = createControlPlaneAdminClient();
+  const { data: organization, error: organizationError } = await cp
+    .from("platform_organizations")
+    .select("id,canonical_name,canonical_slug,metadata")
+    .eq("id", organizationId)
+    .maybeSingle();
+
+  if (organizationError || !organization) {
+    return { success: false, error: "The Control Plane organization could not be loaded." };
+  }
+
+  const { data: connection, error: connectionError } = await cp
+    .from("platform_org_connections")
+    .select("id,platform_project_id,remote_organization_id,remote_slug,connection_status,last_verified_at,metadata")
+    .eq("platform_organization_id", organizationId)
+    .maybeSingle();
+
+  if (connectionError || !connection?.remote_organization_id) {
+    return { success: false, error: "This organization has no mapped customer workspace to check." };
+  }
+
+  const { data: project, error: projectError } = await cp
+    .from("platform_projects")
+    .select("id,code,project_ref")
+    .eq("id", connection.platform_project_id)
+    .maybeSingle();
+
+  if (projectError || !project || project.project_ref !== LIFESTYLE_PROJECT_REF || project.code !== "lifestyle_rivalmap") {
+    return { success: false, error: "This health checker is currently scoped to Lifestyle Rivalmap connections only." };
+  }
+
+  const checkedAt = new Date().toISOString();
+  const organizationMetadata = (organization.metadata ?? {}) as Record<string, unknown>;
+  const connectionMetadata = (connection.metadata ?? {}) as Record<string, unknown>;
+  const existingHealth = (connectionMetadata.health_check ?? {}) as Record<string, unknown>;
+  const previousStatus = typeof existingHealth.status === "string" ? existingHealth.status : null;
+  const lifestyle = createLifestyleAdminClient();
+
+  const { data: remote, error: remoteError } = await lifestyle
+    .from("organizations")
+    .select("id,name,slug,status,onboarding_status,hosting_mode,region,timezone,created_by,ceo_user_id")
+    .eq("id", connection.remote_organization_id)
+    .maybeSingle();
+
+  const persist = async (
+    status: "healthy" | "degraded" | "unreachable" | "missing",
+    checks: OrganizationHealthCheckItem[],
+    metrics: OrganizationHealthCheckResult extends { success: true; metrics: infer M } ? M : never,
+    driftItems: string[],
+    remoteFound: boolean,
+  ) => {
+    const healthSnapshot = {
+      status,
+      checked_at: checkedAt,
+      drift_count: driftItems.length,
+      drift_items: driftItems,
+      metrics,
+      checks,
+    };
+
+    const updatePayload: Record<string, unknown> = {
+      metadata: { ...connectionMetadata, health_check: healthSnapshot },
+    };
+    if (remoteFound) {
+      updatePayload.connection_status = "connected";
+      updatePayload.last_verified_at = checkedAt;
+    } else if (status === "missing") {
+      updatePayload.connection_status = "disconnected";
+    }
+
+    const { error: saveConnectionError } = await cp
+      .from("platform_org_connections")
+      .update(updatePayload)
+      .eq("id", connection.id);
+    const { error: saveProjectError } = await cp
+      .from("platform_projects")
+      .update({ last_health_check_at: checkedAt })
+      .eq("id", project.id);
+
+    if (saveConnectionError || saveProjectError) {
+      return { success: false as const, error: "The health result was computed but could not be fully saved to the Control Plane." };
+    }
+
+    if (status !== "healthy" || previousStatus !== status) {
+      await writeAudit(cp, {
+        actorId: actor.userId,
+        actorEmail: actor.email,
+        action: "platform.organization.health_check",
+        organizationId,
+        summary: status === "healthy"
+          ? "The customer workspace health check returned to healthy."
+          : "The customer workspace health check detected an issue or configuration drift.",
+        metadata: {
+          health_status: status,
+          drift_count: driftItems.length,
+          drift_items: driftItems,
+          remote_organization_id: connection.remote_organization_id,
+          checked_at: checkedAt,
+        },
+      });
+    }
+
+    revalidatePath("/organizations");
+    revalidatePath("/organizations/" + organizationId);
+    return {
+      success: true as const,
+      organizationId,
+      status,
+      checkedAt,
+      checks,
+      metrics,
+      driftItems,
+    };
+  };
+
+  if (remoteError) {
+    const checks: OrganizationHealthCheckItem[] = [{
+      key: "database_connection",
+      label: "Customer database connection",
+      status: "fail",
+      detail: "The customer project could not be reached. The previous connection state has been preserved.",
+    }];
+    return persist("unreachable", checks, null, ["Customer database is unreachable or did not respond."], false);
+  }
+
+  if (!remote) {
+    const checks: OrganizationHealthCheckItem[] = [{
+      key: "workspace_mapping",
+      label: "Mapped customer workspace",
+      status: "fail",
+      detail: "The stored customer workspace ID does not resolve to an organization in Lifestyle Rivalmap.",
+    }];
+    return persist("missing", checks, null, ["Mapped customer workspace is missing from Lifestyle Rivalmap."], false);
+  }
+
+  const countResults = await Promise.all([
+    lifestyle.from("workspace_roles").select("id", { count: "exact", head: true }).eq("organization_id", remote.id),
+    lifestyle.from("workspace_role_permissions").select("id", { count: "exact", head: true }).eq("organization_id", remote.id),
+    lifestyle.from("role_delegation_rules").select("id", { count: "exact", head: true }).eq("organization_id", remote.id),
+    lifestyle.from("workspace_pillars").select("id", { count: "exact", head: true }).eq("organization_id", remote.id).eq("enabled", true),
+    lifestyle.from("workspace_settings").select("organization_id", { count: "exact", head: true }).eq("organization_id", remote.id),
+  ]);
+
+  const countLabels = ["workspace roles", "role permissions", "delegation rules", "enabled pillars", "workspace settings"];
+  const countErrors = countResults.flatMap((result, index) => result.error ? [countLabels[index]] : []);
+  const metrics = {
+    roles: countResults[0].count ?? 0,
+    permissions: countResults[1].count ?? 0,
+    delegationRules: countResults[2].count ?? 0,
+    enabledPillars: countResults[3].count ?? 0,
+    workspaceSettings: countResults[4].count ?? 0,
+  };
+
+  const checks: OrganizationHealthCheckItem[] = [];
+  const driftItems: string[] = [];
+  const addCheck = (
+    key: string,
+    label: string,
+    status: "pass" | "warning" | "fail",
+    detail: string,
+  ) => {
+    checks.push({ key, label, status, detail });
+    if (status !== "pass") driftItems.push(label + ": " + detail);
+  };
+
+  const normalizedName = (value: unknown) => typeof value === "string" ? value.trim().toLowerCase() : "";
+  const normalizedValue = (value: unknown) => typeof value === "string" ? value.trim() : "";
+
+  addCheck(
+    "organization_name",
+    "Organization name",
+    normalizedName(remote.name) === normalizedName(organization.canonical_name) ? "pass" : "fail",
+    normalizedName(remote.name) === normalizedName(organization.canonical_name)
+      ? "The Control Plane and customer workspace names match."
+      : "The canonical name does not match the customer workspace name.",
+  );
+  addCheck(
+    "organization_slug",
+    "Workspace slug",
+    remote.slug === organization.canonical_slug && remote.slug === connection.remote_slug ? "pass" : "fail",
+    remote.slug === organization.canonical_slug && remote.slug === connection.remote_slug
+      ? "The canonical slug, connection mapping and customer workspace slug match."
+      : "The canonical slug, connection mapping and customer workspace slug do not all match.",
+  );
+
+  const expectedRegion = normalizedValue(organizationMetadata.region ?? connectionMetadata.region);
+  const expectedTimezone = normalizedValue(organizationMetadata.timezone ?? connectionMetadata.timezone);
+  if (expectedRegion) {
+    addCheck(
+      "region",
+      "Workspace region",
+      normalizedValue(remote.region) === expectedRegion ? "pass" : "warning",
+      normalizedValue(remote.region) === expectedRegion
+        ? "The customer workspace region matches the Control Plane."
+        : "The customer workspace region differs from the Control Plane metadata.",
+    );
+  }
+  if (expectedTimezone) {
+    addCheck(
+      "timezone",
+      "Workspace timezone",
+      normalizedValue(remote.timezone) === expectedTimezone ? "pass" : "warning",
+      normalizedValue(remote.timezone) === expectedTimezone
+        ? "The customer workspace timezone matches the Control Plane."
+        : "The customer workspace timezone differs from the Control Plane metadata.",
+    );
+  }
+
+  const expectedClaimStatus = String(
+    organizationMetadata.ceo_claim_status ?? connectionMetadata.ceo_claim_status ?? "",
+  );
+  const claimMatches = expectedClaimStatus === "claimed"
+    ? Boolean(remote.ceo_user_id)
+    : expectedClaimStatus === "pending" || expectedClaimStatus === "not_issued"
+      ? !remote.ceo_user_id
+      : true;
+  addCheck(
+    "ceo_claim_state",
+    "CEO ownership state",
+    claimMatches ? "pass" : "fail",
+    claimMatches
+      ? remote.ceo_user_id
+        ? "A CEO is assigned in the customer workspace."
+        : "No CEO is assigned; this matches the Control Plane claim state."
+      : "The CEO assignment in the customer workspace conflicts with the Control Plane claim state.",
+  );
+
+  if (countErrors.length) {
+    addCheck(
+      "workspace_foundation_probe",
+      "Workspace foundation counts",
+      "fail",
+      "Could not inspect: " + countErrors.join(", ") + ".",
+    );
+  } else {
+    addCheck(
+      "workspace_roles",
+      "Default workspace roles",
+      metrics.roles >= 11 ? "pass" : "fail",
+      metrics.roles >= 11 ? metrics.roles + " roles found; the 11-role baseline is present." : "Expected at least 11 seeded roles; found " + metrics.roles + ".",
+    );
+    addCheck(
+      "role_permissions",
+      "Role permissions",
+      metrics.permissions > 0 ? "pass" : "fail",
+      metrics.permissions > 0 ? metrics.permissions + " permission rows found." : "No role permission rows were found.",
+    );
+    addCheck(
+      "delegation_rules",
+      "Delegation rules",
+      metrics.delegationRules > 0 ? "pass" : "fail",
+      metrics.delegationRules > 0 ? metrics.delegationRules + " delegation rules found." : "No delegation rules were found.",
+    );
+    addCheck(
+      "enabled_pillars",
+      "Enabled intelligence pillars",
+      metrics.enabledPillars > 0 ? "pass" : "warning",
+      metrics.enabledPillars > 0 ? metrics.enabledPillars + " pillars are enabled." : "No intelligence pillars are currently enabled.",
+    );
+    addCheck(
+      "workspace_settings",
+      "Workspace settings",
+      metrics.workspaceSettings === 1 ? "pass" : "fail",
+      metrics.workspaceSettings === 1
+        ? "The workspace has one settings row."
+        : "Expected exactly one settings row; found " + metrics.workspaceSettings + ".",
+    );
+  }
+
+  const status = checks.some((item) => item.status === "fail")
+    ? "degraded"
+    : checks.some((item) => item.status === "warning")
+      ? "degraded"
+      : "healthy";
+
+  return persist(status, checks, metrics, driftItems, true);
+}
