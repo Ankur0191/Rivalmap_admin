@@ -17,6 +17,7 @@ import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
 import { getOrganizationDirectory } from "@/lib/data/organizations";
 import { hasLifestyleAdminConfiguration } from "@/lib/supabase/lifestyle-admin";
 import { OrganizationClaimControls } from "@/components/organizations/organization-claim-controls";
+import { OrganizationHealthControls } from "@/components/organizations/organization-health-controls";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -40,6 +41,24 @@ export default async function OrganizationDetailPage({ params }: Props) {
   const claimEmail = String(metadata.claim_email ?? connection?.metadata.claim_email ?? "");
   const claimExpiry = String(metadata.claim_expires_at ?? connection?.metadata.claim_expires_at ?? "");
   const onboarding = String(metadata.onboarding_status ?? connection?.metadata.onboarding_status ?? "unknown");
+  const healthSnapshot = (connection?.metadata.health_check ?? null) as {
+    status?: string;
+    checked_at?: string;
+    checks?: Array<{ key: string; label: string; status: "pass" | "warning" | "fail"; detail: string }>;
+    metrics?: { roles: number; permissions: number; delegationRules: number; enabledPillars: number; workspaceSettings: number } | null;
+    drift_items?: string[];
+  } | null;
+  const initialHealth = healthSnapshot &&
+    ["healthy", "degraded", "unreachable", "missing"].includes(String(healthSnapshot.status)) &&
+    typeof healthSnapshot.checked_at === "string"
+    ? {
+        status: healthSnapshot.status as "healthy" | "degraded" | "unreachable" | "missing",
+        checkedAt: healthSnapshot.checked_at,
+        checks: healthSnapshot.checks ?? [],
+        metrics: healthSnapshot.metrics ?? null,
+        driftItems: healthSnapshot.drift_items ?? [],
+      }
+    : null;
 
   return (
     <Stack spacing={3}>
@@ -91,6 +110,14 @@ export default async function OrganizationDetailPage({ params }: Props) {
           )}
         </CardContent>
       </Card>
+
+      {connection?.remoteOrganizationId ? (
+        <OrganizationHealthControls
+          organizationId={organization.id}
+          adapterReady={hasLifestyleAdminConfiguration()}
+          initialHealth={initialHealth}
+        />
+      ) : null}
 
       {connection?.remoteOrganizationId ? (
         <OrganizationClaimControls
