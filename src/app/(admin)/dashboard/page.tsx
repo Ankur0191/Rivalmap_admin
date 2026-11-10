@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import NextLink from "@/components/ui/next-link";
-import { ApartmentRounded, DatabaseRounded, HistoryRounded, ShieldRounded, ArrowForwardRounded, CheckCircleOutlineRounded, LockOutlined } from "@mui/icons-material";
+import { ApartmentRounded, StorageRounded, HistoryRounded, ShieldRounded, ArrowForwardRounded, CheckCircleOutlineRounded, LockOutlined } from "@mui/icons-material";
 import { Alert, Box, Button, Card, CardContent, Chip, Stack, Typography } from "@mui/material";
 import { MetricCard } from "@/components/ui/metric-card";
 import { getDashboardMetrics } from "@/lib/data/dashboard";
@@ -22,7 +22,7 @@ export default async function DashboardPage(){
   </Box>
   {!configured?<Alert severity="info" icon={<LockOutlined/>}><strong>Control Plane connection is pending.</strong> The application shell is ready. Connect the dedicated Supabase project, apply the foundation migration and bootstrap the first Super Admin to enable live metrics.</Alert>:null}
   <Box sx={{display:"grid",gridTemplateColumns:{xs:"1fr",sm:"repeat(2,minmax(0,1fr))",xl:"repeat(4,minmax(0,1fr))"},gap:2}}>
-   <MetricCard label="Registered projects" value={metrics?String(metrics.projects):"—"} helper={configured?"Across connected Supabase accounts":"Awaiting Control Plane"} icon={<DatabaseRounded/>}/>
+   <MetricCard label="Registered projects" value={metrics?String(metrics.projects):"—"} helper={configured?"Across connected Supabase accounts":"Awaiting Control Plane"} icon={<StorageRounded/>}/>
    <MetricCard label="Organizations" value={metrics?String(metrics.organizations):"—"} helper="Global organization registry" icon={<ApartmentRounded/>}/>
    <MetricCard label="Active administrators" value={metrics?String(metrics.admins):"—"} helper="Platform-level access" icon={<ShieldRounded/>}/>
    <MetricCard label="Admin actions · 24h" value={metrics?String(metrics.recentAdminActions):"—"} helper="Recorded in the audit ledger" icon={<HistoryRounded/>}/>
