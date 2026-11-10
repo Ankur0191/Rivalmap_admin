@@ -16,7 +16,7 @@
 
 ## Remaining activation steps
 
-The database foundation is live, but the application is not yet runtime-connected or ready for administrator sign-in.
+The database foundation is live and the Production Vercel deployment is building successfully. Runtime privileged access remains blocked until `SUPABASE_SECRET_KEY` is added to Vercel.
 
 ### Environment
 
@@ -30,22 +30,14 @@ The secret key must be copied from the Control Plane project's API Keys settings
 
 ### Bootstrap the first Super Admin
 
-1. Create the owner's Auth user in the Control Plane project's Auth dashboard with a verified email.
-2. Run the following SQL after replacing `OWNER_EMAIL_HERE` with that exact email:
+The designated initial administrator is `admin@rivalmap.ai`.
 
-```sql
-insert into public.platform_admins (user_id,email,display_name,status)
-select id,email,coalesce(raw_user_meta_data ->> 'full_name',email),'active'
-from auth.users where lower(email)=lower('OWNER_EMAIL_HERE')
-on conflict (user_id) do update
-set email=excluded.email,status='active',updated_at=now();
+1. In the Control Plane Supabase project, open [Authentication → Users](https://supabase.com/dashboard/project/poaujuizohthunuferls/auth/users).
+2. Create or invite `admin@rivalmap.ai`. Complete the email verification / invitation flow first. Do not insert directly into `auth.users`.
+3. Open the Control Plane SQL Editor and run `supabase/bootstrap/0001_first_super_admin.sql` from this repository. The script checks that the Auth user exists and that `email_confirmed_at` is set before assigning `super_admin`. It also turns on the account's `mfa_required` flag and records the bootstrap in the append-only audit ledger.
+4. Add the Control Plane `SUPABASE_SECRET_KEY` to the Vercel project's encrypted environment variables, redeploy Production, then sign in at [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app).
 
-insert into public.platform_admin_role_assignments (user_id,role_code,granted_by)
-select id,'super_admin',id from auth.users where lower(email)=lower('OWNER_EMAIL_HERE')
-on conflict (user_id,role_code) do nothing;
-```
-
-3. Sign in at the application login page.
+The bootstrap script does not create an Auth user or set a password. There is deliberately no public administrator signup route. Additional admins should be provisioned by an authorized Super Admin in a later phase.
 
 There is deliberately no public administrator signup route. Additional admins should be provisioned by an authorized Super Admin in a later phase.
 
