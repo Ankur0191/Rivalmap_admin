@@ -1,4 +1,4 @@
-# Phase 2 — Organization Directory & Workspace Claim
+# Phase 2 — Organization Directory & Workspace Provisioning
 
 ## Delivered
 
@@ -6,10 +6,16 @@
 - Created `platform_org_connections` mappings from both canonical records to their exact customer-project organization IDs in `lifestyle_rivalmap`.
 - Added audit events for both initial organization sync operations.
 - Replaced the Phase 1 Organizations placeholder with a live directory showing canonical identity, industry, lifecycle, customer project mapping, CEO-claim status and claim expiry.
-- Generalized the Lifestyle customer app's pre-provisioned workspace claim action. It now accepts an organization UUID from a company-specific onboarding link instead of hard-coding Aspire.
-- The Lifestyle claim action requires an authenticated user with a verified email, then calls the existing database claim RPC. The RPC checks the per-workspace SHA-256 token digest, expiry, unclaimed state and CEO role, and assigns the authenticated user as CEO exactly once.
-- The claim code is entered in the form; it is not carried in the URL.
-- The Lifestyle onboarding page preserves the target organization UUID through login and disables claim mode when no company-specific claim link is supplied.
+- Added organization detail pages and a new-organization form.
+- Added Super Admin server actions for pre-provisioning a Lifestyle workspace, issuing/rotating an email-bound CEO claim and revoking a pending claim. All actions require an active platform admin, use a separate Lifestyle server-side adapter and write Control Plane audit events.
+- The Lifestyle database has restricted RPCs for platform provisioning and claim administration. Only the Supabase `service_role` may execute them; the customer publishable key cannot.
+- Workspace provisioning seeds the customer's own 11 workspace roles, role permissions, delegation rules, enabled pillars, workspace settings and role-preference defaults.
+- Workspace provisioning leaves `created_by` and `ceo_user_id` null and creates no Auth user, organization member or CEO assignment. The CEO becomes the CEO only after a verified, email-bound, one-time claim succeeds.
+- CEO claim issuance stores only a SHA-256 token digest, the authorized email, expiry and issuer email. The plaintext code is returned once to the signed-in Super Admin UI; it is never stored in the Control Plane or audit logs.
+- Reissuing a claim invalidates the previous code. Revocation invalidates the active code.
+- The customer-side claim RPC now requires an email-confirmed Supabase Auth user and checks the claim email when one is bound.
+- The Lifestyle customer app uses the company-specific URL `https://lifestylerivalmap.vercel.app/onboarding/claim?organizationId=<customer-workspace-id>`. The claim code is entered separately and is never embedded in the URL.
+- Customer-facing URL: [lifestylerivalmap.vercel.app](https://lifestylerivalmap.vercel.app). Production Vercel Authentication is disabled while Preview deployments remain protected. Supabase authentication, tenant membership checks and RLS protect customer data.
 
 ## Verified customer workspace state
 
@@ -18,24 +24,31 @@
 | Aspire | `a16128cf-ec00-41b6-a3cb-d6c1600ea356` | Active | Claimed | — |
 | Quintessentially | `2daff446-e689-42c0-8450-0fbc18dff271` | Provisioned | Awaiting CEO claim | 10 December 2026 |
 
-Quintessentially has `created_by = NULL`, `ceo_user_id = NULL`, and no organization members. The Control Plane's record and connection metadata reflect that state. The Super Admin account is not a member or CEO of the customer workspace.
+Quintessentially has `created_by = NULL`, `ceo_user_id = NULL`, and no organization members. Its existing claim record predates email binding and currently has `claim_email = NULL`. It should be rotated from the Super Admin dashboard after the authorized CEO work email is known. No claim has been redeemed and no CEO has been assigned.
 
-The Quintessentially workspace already existed in the Lifestyle project, so Phase 2 synced it instead of inserting a duplicate.
+The Super Admin account is not a member or CEO of any customer workspace.
+
+## Environment configuration
+
+- The Admin Vercel project has `LIFESTYLE_SUPABASE_URL` configured for Production, Preview and Development.
+- The separate `LIFESTYLE_SUPABASE_SECRET_KEY` is **not yet configured**. It must be added as a sensitive server-side Vercel environment variable for Production, Preview and Development, then the Admin app must be redeployed.
+- This customer-project secret is separate from `SUPABASE_SECRET_KEY`, which belongs only to the Control Plane. Never reuse one key for the other project, expose either through `NEXT_PUBLIC_*`, or commit them to Git.
+- Until the Lifestyle secret is set, the new form and claim administration actions remain disabled with a clear configuration message. The directory remains read-only and shows the existing synchronized workspaces.
 
 ## Production deployment
 
-- Super Admin portal: [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app) — live Organizations directory.
-- Lifestyle customer app: [lifestylerivalmap.vercel.app](https://lifestylerivalmap.vercel.app) — organization-specific CEO claim flow deployed.
-- The relevant source changes are in the `Rivalmap_admin` and `lifestyle_rivalmap` repositories.
+- Super Admin portal: [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app) — organization directory, details and provisioning/claim UI.
+- Lifestyle customer app: [lifestylerivalmap.vercel.app](https://lifestylerivalmap.vercel.app) — organization-specific CEO claim flow.
+- Lifestyle migration: `20261110182000_phase2_platform_workspace_provisioning_and_email_bound_claims.sql`.
+- Source changes are in the `Rivalmap_admin` and `lifestyle_rivalmap` repositories.
 
 ## Remaining Phase 2 work
 
-1. **Complete the real CEO claim.** The intended CEO must sign in or create a Lifestyle Auth account with a verified email, open the company-specific claim link, and enter the existing one-time claim code. The raw code is not stored in the Control Plane or source control. Reissue it only if the original handoff code is unavailable.
-2. **Bind the claim to the intended CEO email.** The current claim is a high-entropy, single-use bearer code plus verified-email authentication. Once the authorized CEO email is provided, add an email binding to the private claim record before handing over a fresh code.
-3. **Customer-facing URL selected:** `https://lifestylerivalmap.vercel.app/`. This verified production domain is already attached to the Lifestyle Vercel project. Project-level Vercel Authentication is now scoped to Preview deployments only; the production site is publicly reachable while Preview deployments remain protected. Supabase authentication, tenant membership checks and RLS continue to protect customer data. No custom domain was added or repointed.
-4. **Add privileged Lifestyle project adapter to the Super Admin app.** At present, the Super Admin Vercel project has the Control Plane URL, publishable key and server-only Control Plane secret; it does not have a Lifestyle project secret. Until that separate credential is provisioned, the directory is a synchronized registry and cannot create/reissue customer workspaces from the Super Admin UI.
-5. **Implement provisioning and claim administration UI.** Create workspace, issue/revoke/rotate claim, bind CEO email, and reflect provisioning failures as explicit connection states. These operations must run server-side and write audit events.
-6. **Add dedicated-project provisioning** as a distinct, explicitly approved action. Shared workspace creation must not silently imply a dedicated database.
+1. Add `LIFESTYLE_SUPABASE_SECRET_KEY` in Vercel as a sensitive value for Production, Preview and Development, then redeploy the Admin app.
+2. After configuring the secret, exercise the full lifecycle with a non-production test organization: create → issue code → reject wrong email → accept with verified authorized email → check CEO membership and audit events. Then delete or archive the test tenant according to the customer-data retention policy.
+3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed.
+4. Add connection health checks and a scheduled drift reconciliation between the Control Plane registry and customer project.
+5. Implement dedicated-project provisioning as a separate, explicitly approved action. Shared workspace creation never silently implies a dedicated database.
 
 ## Security boundaries
 
@@ -44,3 +57,4 @@ The Quintessentially workspace already existed in the Lifestyle project, so Phas
 - Never make a customer CEO a platform administrator. CEO authority is scoped to the customer organization.
 - Never store or log raw claim codes, service keys, passwords or session tokens. Claim codes must not be placed in URLs or source control.
 - All Control Plane administrative routes use the server-side platform-admin guard.
+- The service-role credential is used only by the server-only Lifestyle adapter and is never shared with the browser or Control Plane client.
