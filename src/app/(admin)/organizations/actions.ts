@@ -484,6 +484,14 @@ export type OrganizationHealthCheckItem = {
   detail: string;
 };
 
+export type OrganizationHealthMetrics = {
+  roles: number;
+  permissions: number;
+  delegationRules: number;
+  enabledPillars: number;
+  workspaceSettings: number;
+};
+
 export type OrganizationHealthCheckResult =
   | {
       success: true;
@@ -491,13 +499,7 @@ export type OrganizationHealthCheckResult =
       status: "healthy" | "degraded" | "unreachable" | "missing";
       checkedAt: string;
       checks: OrganizationHealthCheckItem[];
-      metrics: {
-        roles: number;
-        permissions: number;
-        delegationRules: number;
-        enabledPillars: number;
-        workspaceSettings: number;
-      } | null;
+      metrics: OrganizationHealthMetrics | null;
       driftItems: string[];
     }
   | { success: false; error: string };
@@ -561,7 +563,7 @@ export async function runOrganizationHealthCheck(
   const persist = async (
     status: "healthy" | "degraded" | "unreachable" | "missing",
     checks: OrganizationHealthCheckItem[],
-    metrics: OrganizationHealthCheckResult extends { success: true; metrics: infer M } ? M : never,
+    metrics: OrganizationHealthMetrics | null,
     driftItems: string[],
     remoteFound: boolean,
   ) => {
