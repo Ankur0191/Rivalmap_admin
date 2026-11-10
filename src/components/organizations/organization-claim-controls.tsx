@@ -100,7 +100,7 @@ export function OrganizationClaimControls({
               Add the sensitive server-side <code>LIFESTYLE_SUPABASE_SECRET_KEY</code> environment variable in Vercel and redeploy to enable customer-project actions.
             </Alert>
           )}
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ alignItems: { sm: "flex-start" } }}>
             <Box sx={{ flex: 1 }}>
               <Typography variant="caption" color="text.secondary">Current claim email</Typography>
               <Typography sx={{ fontWeight: 650 }}>{email || "Not assigned yet"}</Typography>
@@ -156,7 +156,7 @@ export function OrganizationClaimControls({
                 fullWidth
                 multiline
                 minRows={2}
-                inputProps={{ readOnly: true }}
+                slotProps={{ htmlInput: { readOnly: true } }}
                 sx={{ "& textarea": { fontFamily: "monospace", fontSize: 13, overflowWrap: "anywhere" } }}
               />
               <Button
