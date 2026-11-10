@@ -36,8 +36,8 @@ function validateProvisioningInput(input: {
   if (slug.length < 2 || slug.length > 80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
     throw new Error("Workspace slug must use lowercase letters, numbers and single hyphens.");
   }
-  if (claimEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claimEmail)) {
-    throw new Error("Enter the authorized CEO's work email.");
+  if (claimEmail && (claimEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claimEmail))) {
+    throw new Error("Enter a valid authorized CEO work email, or leave it blank to issue the claim later.");
   }
   if (!region || region.length > 80) throw new Error("Enter a region.");
   if (!timezone || timezone.length > 80) throw new Error("Enter a timezone.");
