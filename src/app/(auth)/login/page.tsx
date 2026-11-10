@@ -30,7 +30,7 @@ export default async function LoginPage({ searchParams }: Props) {
       }}
     >
       <Box sx={{ width: "100%", maxWidth: 440 }}>
-        <Stack alignItems="center" spacing={1.5} sx={{ mb: 3 }}>
+        <Stack spacing={1.5} sx={{ alignItems: "center", mb: 3 }}>
           <Box
             sx={{
               width: 58,
