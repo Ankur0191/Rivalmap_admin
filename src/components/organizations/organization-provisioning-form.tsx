@@ -82,7 +82,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
         </Alert>
       )}
 
-      {claimCode && organizationId ? (
+      {organizationId ? (
         <Card variant="outlined">
           <CardContent>
             <Stack spacing={2}>
@@ -90,45 +90,53 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                 <CheckCircleRounded color="success" />
                 <Typography variant="h6" sx={{ fontWeight: 750 }}>Workspace pre-provisioned</Typography>
               </Stack>
-              <Alert severity="success">
-                The customer workspace was created. No Auth user, CEO membership or CEO role assignment was created yet.
-              </Alert>
-              <Box>
-                <Typography variant="subtitle2">One-time CEO claim code</Typography>
-                <Typography variant="caption" color="text.secondary">
-                  This is the only time the plaintext code is displayed. Copy it and hand it only to the authorized CEO at the email address supplied.
-                </Typography>
-              </Box>
-              <TextField
-                value={claimCode}
-                fullWidth
-                multiline
-                minRows={2}
-                slotProps={{ htmlInput: { readOnly: true, "aria-label": "One-time CEO claim code" } }}
-                sx={{ "& textarea": { fontFamily: "monospace", fontSize: 13, overflowWrap: "anywhere" } }}
-              />
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                <Button variant="contained" startIcon={<ContentCopyRounded />} onClick={() => void copyCode()}>
-                  {copied ? "Copied" : "Copy one-time code"}
-                </Button>
-                <Button
-                  variant="outlined"
-                  endIcon={<OpenInNewRounded />}
-                  onClick={() => router.push("/organizations/" + organizationId)}
-                >
-                  Open organization
-                </Button>
-              </Stack>
-              {claimLink && (
-                <Box>
-                  <Typography variant="subtitle2">CEO claim link</Typography>
-                  <TextField value={claimLink} fullWidth slotProps={{ htmlInput: { readOnly: true } }} size="small" />
-                  <Typography variant="caption" color="text.secondary">The claim code is not embedded in this link. Share the link and code separately through an approved channel.</Typography>
-                </Box>
+              {claimCode ? (
+                <Alert severity="success">
+                  The customer workspace was created and an email-bound CEO claim was issued. No Auth user, CEO membership or CEO role assignment was created yet.
+                </Alert>
+              ) : (
+                <Alert severity="info">
+                  The customer workspace was created without issuing a CEO claim. You can add the authorized CEO work email and issue a code later from this organization&apos;s Manage page.
+                </Alert>
               )}
-              <Alert severity="info">
-                The code is email-bound, expires after 30 days and can be used once. It is not saved in the Control Plane or included in audit logs.
-              </Alert>
+              {claimCode && (
+                <>
+                  <Box>
+                    <Typography variant="subtitle2">One-time CEO claim code</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      This is the only time the plaintext code is displayed. Copy it and hand it only to the authorized CEO at the email address supplied.
+                    </Typography>
+                  </Box>
+                  <TextField
+                    value={claimCode}
+                    fullWidth
+                    multiline
+                    minRows={2}
+                    slotProps={{ htmlInput: { readOnly: true, "aria-label": "One-time CEO claim code" } }}
+                    sx={{ "& textarea": { fontFamily: "monospace", fontSize: 13, overflowWrap: "anywhere" } }}
+                  />
+                  <Button variant="contained" startIcon={<ContentCopyRounded />} onClick={() => void copyCode()}>
+                    {copied ? "Copied" : "Copy one-time code"}
+                  </Button>
+                  {claimLink && (
+                    <Box>
+                      <Typography variant="subtitle2">CEO claim link</Typography>
+                      <TextField value={claimLink} fullWidth slotProps={{ htmlInput: { readOnly: true } }} size="small" />
+                      <Typography variant="caption" color="text.secondary">The claim code is not embedded in this link. Share the link and code separately through an approved channel.</Typography>
+                    </Box>
+                  )}
+                  <Alert severity="info">
+                    The code is email-bound, expires after 30 days and can be used once. It is not saved in the Control Plane or included in audit logs.
+                  </Alert>
+                </>
+              )}
+              <Button
+                variant="outlined"
+                endIcon={<OpenInNewRounded />}
+                onClick={() => router.push("/organizations/" + organizationId)}
+              >
+                Open organization
+              </Button>
             </Stack>
           </CardContent>
         </Card>
@@ -161,13 +169,12 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                 slotProps={{ htmlInput: { maxLength: 80, pattern: "[a-z0-9]+(-[a-z0-9]+)*" } }}
               />
               <TextField
-                label="Authorized CEO work email"
+                label="Authorized CEO work email (optional)"
                 type="email"
                 value={claimEmail}
                 onChange={(event) => setClaimEmail(event.target.value)}
-                required
                 fullWidth
-                helperText="The CEO claim code will only work for this verified email address."
+                helperText="Leave blank to create the workspace now and issue an email-bound CEO claim later from the organization&apos;s Manage page."
               />
               <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                 <TextField label="Region" value={region} onChange={(event) => setRegion(event.target.value)} required fullWidth />
@@ -177,7 +184,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
               <Alert severity="info">
                 Shared workspace provisioning creates the company's own workspace ID, default roles, permission rules, pillar configuration and role preferences. It does not create an Auth account or assign a CEO.
               </Alert>
-              <Button type="submit" variant="contained" disabled={!adapterReady || busy || name.trim().length < 2 || !slug || !claimEmail.trim()}>
+              <Button type="submit" variant="contained" disabled={!adapterReady || busy || name.trim().length < 2 || !slug}>
                 {busy ? <><CircularProgress size={17} sx={{ mr: 1, color: "inherit" }} /> Provisioning…</> : "Create pre-provisioned workspace"}
               </Button>
             </Stack>
