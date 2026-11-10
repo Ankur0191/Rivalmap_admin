@@ -31,9 +31,9 @@ The Super Admin account is not a member or CEO of any customer workspace.
 ## Environment configuration
 
 - The Admin Vercel project has `LIFESTYLE_SUPABASE_URL` configured for Production, Preview and Development.
-- The separate `LIFESTYLE_SUPABASE_SECRET_KEY` is **not yet configured**. It must be added as a sensitive server-side Vercel environment variable for Production, Preview and Development, then the Admin app must be redeployed.
+- The separate `LIFESTYLE_SUPABASE_SECRET_KEY` is registered as a sensitive, server-only Vercel environment variable for Production, Preview and Development. Vercel masks its value in environment-list responses. The Admin production deployment was redeployed after the target-scope change.
 - This customer-project secret is separate from `SUPABASE_SECRET_KEY`, which belongs only to the Control Plane. Never reuse one key for the other project, expose either through `NEXT_PUBLIC_*`, or commit them to Git.
-- Until the Lifestyle secret is set, the new form and claim administration actions remain disabled with a clear configuration message. The directory remains read-only and shows the existing synchronized workspaces.
+- The Control Plane and Lifestyle project secrets are separate. The Lifestyle secret must be the service credential for project `sfdggtcyzqmksgilzyea`; never reuse the Control Plane secret. Both remain server-only and are never exposed through `NEXT_PUBLIC_*`.
 
 ## Production deployment
 
@@ -44,9 +44,9 @@ The Super Admin account is not a member or CEO of any customer workspace.
 
 ## Remaining Phase 2 work
 
-1. Add `LIFESTYLE_SUPABASE_SECRET_KEY` in Vercel as a sensitive value for Production, Preview and Development, then redeploy the Admin app.
-2. After configuring the secret, exercise the full lifecycle with a non-production test organization: create without a CEO email → add email and issue code → reject wrong email → accept with verified authorized email → verify CEO membership and audit events. Then remove the test tenant according to the customer-data retention policy. Database-level rollback tests have already verified both provisioning modes, role seeding, claim creation and revocation; no test rows remain.
-3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed.
+1. Run one authenticated dashboard-to-customer-project smoke test from `/organizations/new`: provision a temporary workspace with no CEO email, open its Manage page, issue a claim, then revoke it. Database-level rollback tests have already verified role seeding, wrong-email rejection, unverified-email rejection, claim rotation, successful CEO membership/role assignment, single-use behavior and revocation. No test users, tenants or claims remain.
+2. After the dashboard-to-database connection is confirmed, archive/remove the temporary workspace according to the customer-data retention policy. Do not use Aspire or Quintessentially for this test.
+3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed. This remains intentionally pending; no CEO identity was inferred or assigned.
 4. Add connection health checks and a scheduled drift reconciliation between the Control Plane registry and customer project.
 5. Implement dedicated-project provisioning as a separate, explicitly approved action. Shared workspace creation never silently implies a dedicated database.
 
