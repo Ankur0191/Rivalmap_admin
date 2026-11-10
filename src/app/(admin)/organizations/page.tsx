@@ -128,6 +128,7 @@ export default async function OrganizationsPage() {
                     <TableCell>Industry</TableCell>
                     <TableCell>Lifecycle</TableCell>
                     <TableCell>Customer workspace</TableCell>
+                    <TableCell>Health</TableCell>
                     <TableCell>CEO ownership</TableCell>
                     <TableCell>Last verified</TableCell>
                     <TableCell>Manage</TableCell>
@@ -135,7 +136,8 @@ export default async function OrganizationsPage() {
                 </TableHead>
                 <TableBody>
                   {organizations.map((organization) => {
-                    const connection = organization.connections[0];
+                    const connection = organization.connections.find((item) => item.projectCode === "lifestyle_rivalmap") ?? organization.connections[0];
+                    const health = (connection?.metadata.health_check ?? null) as { status?: string; drift_count?: number; checked_at?: string } | null;
                     const claimStatus = String(organization.metadata.ceo_claim_status ?? "unknown");
                     const claimExpiry = dateLabel(
                       organization.metadata.claim_expires_at ??
@@ -163,6 +165,23 @@ export default async function OrganizationsPage() {
                             </Stack>
                           ) : (
                             <Chip size="small" label="Not connected" color="warning" variant="outlined" />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {health?.status ? (
+                            <Stack spacing={0.3} sx={{ alignItems: "flex-start" }}>
+                              <Chip
+                                size="small"
+                                color={health.status === "healthy" ? "success" : health.status === "degraded" ? "warning" : "error"}
+                                label={pretty(health.status)}
+                                variant="outlined"
+                              />
+                              {typeof health.drift_count === "number" && health.drift_count > 0 ? (
+                                <Typography variant="caption" color="text.secondary">{health.drift_count} item(s) to review</Typography>
+                              ) : null}
+                            </Stack>
+                          ) : (
+                            <Chip size="small" label="Not checked" variant="outlined" />
                           )}
                         </TableCell>
                         <TableCell>
