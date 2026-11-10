@@ -12,7 +12,7 @@ import {
 const LIFESTYLE_PROJECT_REF = "sfdggtcyzqmksgilzyea";
 
 type ActionResult =
-  | { success: true; organizationId: string; claimCode?: string; expiresAt?: string }
+  | { success: true; organizationId: string; remoteOrganizationId?: string; claimCode?: string; expiresAt?: string }
   | { success: false; error: string; code?: "ADAPTER_NOT_CONFIGURED" | "DUPLICATE_SLUG" };
 
 function normalizedSlug(value: string) {
@@ -309,6 +309,7 @@ export async function createPlatformOrganization(form: {
   return {
     success: true,
     organizationId: stagingOrg.id,
+    remoteOrganizationId: remoteId,
     claimCode,
   };
 }
@@ -411,7 +412,7 @@ export async function issuePlatformCeoClaim(
   revalidatePath("/organizations");
   revalidatePath("/organizations/" + organizationId);
   revalidatePath("/audit");
-  return { success: true, organizationId, claimCode, expiresAt: expiry };
+  return { success: true, organizationId, remoteOrganizationId: connection.remote_organization_id, claimCode, expiresAt: expiry };
 }
 
 export async function revokePlatformCeoClaim(
