@@ -6,14 +6,14 @@
 - Created `platform_org_connections` mappings from both canonical records to their exact customer-project organization IDs in `lifestyle_rivalmap`.
 - Added audit events for both initial organization sync operations.
 - Replaced the Phase 1 Organizations placeholder with a live directory showing canonical identity, industry, lifecycle, customer project mapping, CEO-claim status and claim expiry.
-- Added organization detail pages and a new-organization form.
+- Added organization detail pages and a new-organization form. The CEO work email is optional at creation: Super Admin can provision the company first and issue the email-bound claim later from the organization detail page.
 - Added Super Admin server actions for pre-provisioning a Lifestyle workspace, issuing/rotating an email-bound CEO claim and revoking a pending claim. All actions require an active platform admin, use a separate Lifestyle server-side adapter and write Control Plane audit events.
 - The Lifestyle database has restricted RPCs for platform provisioning and claim administration. Only the Supabase `service_role` may execute them; the customer publishable key cannot.
 - Workspace provisioning seeds the customer's own 11 workspace roles, role permissions, delegation rules, enabled pillars, workspace settings and role-preference defaults.
 - Workspace provisioning leaves `created_by` and `ceo_user_id` null and creates no Auth user, organization member or CEO assignment. The CEO becomes the CEO only after a verified, email-bound, one-time claim succeeds.
 - CEO claim issuance stores only a SHA-256 token digest, the authorized email, expiry and issuer email. The plaintext code is returned once to the signed-in Super Admin UI; it is never stored in the Control Plane or audit logs.
 - Reissuing a claim invalidates the previous code. Revocation invalidates the active code.
-- The customer-side claim RPC now requires an email-confirmed Supabase Auth user and checks the claim email when one is bound.
+- The customer-side claim RPC now requires an email-confirmed Supabase Auth user and checks the claim email when one is bound. The company-specific claim destination is preserved through login, account creation and PKCE email confirmation, and takes priority over unrelated workspace invitations.
 - The Lifestyle customer app uses the company-specific URL `https://lifestylerivalmap.vercel.app/onboarding/claim?organizationId=<customer-workspace-id>`. The claim code is entered separately and is never embedded in the URL.
 - Customer-facing URL: [lifestylerivalmap.vercel.app](https://lifestylerivalmap.vercel.app). Production Vercel Authentication is disabled while Preview deployments remain protected. Supabase authentication, tenant membership checks and RLS protect customer data.
 
@@ -39,13 +39,13 @@ The Super Admin account is not a member or CEO of any customer workspace.
 
 - Super Admin portal: [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app) — organization directory, details and provisioning/claim UI.
 - Lifestyle customer app: [lifestylerivalmap.vercel.app](https://lifestylerivalmap.vercel.app) — organization-specific CEO claim flow.
-- Lifestyle migration: `20261110182000_phase2_platform_workspace_provisioning_and_email_bound_claims.sql`.
+- Lifestyle migrations: `20261110182000_phase2_platform_workspace_provisioning_and_email_bound_claims.sql` and `20261110190000_phase2_optional_ceo_claim_at_workspace_provisioning.sql`.
 - Source changes are in the `Rivalmap_admin` and `lifestyle_rivalmap` repositories.
 
 ## Remaining Phase 2 work
 
 1. Add `LIFESTYLE_SUPABASE_SECRET_KEY` in Vercel as a sensitive value for Production, Preview and Development, then redeploy the Admin app.
-2. After configuring the secret, exercise the full lifecycle with a non-production test organization: create → issue code → reject wrong email → accept with verified authorized email → check CEO membership and audit events. Then delete or archive the test tenant according to the customer-data retention policy.
+2. After configuring the secret, exercise the full lifecycle with a non-production test organization: create without a CEO email → add email and issue code → reject wrong email → accept with verified authorized email → verify CEO membership and audit events. Then remove the test tenant according to the customer-data retention policy. Database-level rollback tests have already verified both provisioning modes, role seeding, claim creation and revocation; no test rows remain.
 3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed.
 4. Add connection health checks and a scheduled drift reconciliation between the Control Plane registry and customer project.
 5. Implement dedicated-project provisioning as a separate, explicitly approved action. Shared workspace creation never silently implies a dedicated database.
