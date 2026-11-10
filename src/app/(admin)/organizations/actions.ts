@@ -724,6 +724,21 @@ export async function runOrganizationHealthCheck(
     );
   }
 
+  const expectedOnboardingStatus = String(
+    organizationMetadata.onboarding_status ?? connectionMetadata.onboarding_status ?? "",
+  );
+  const actualOnboardingStatus = String(remote.onboarding_status ?? "");
+  if (expectedOnboardingStatus) {
+    addCheck(
+      "onboarding_status",
+      "Workspace onboarding state",
+      actualOnboardingStatus === expectedOnboardingStatus ? "pass" : "fail",
+      actualOnboardingStatus === expectedOnboardingStatus
+        ? "The customer onboarding state matches the Control Plane."
+        : "The customer onboarding state differs from the Control Plane (" + expectedOnboardingStatus + " vs " + actualOnboardingStatus + ").",
+    );
+  }
+
   const expectedClaimStatus = String(
     organizationMetadata.ceo_claim_status ?? connectionMetadata.ceo_claim_status ?? "",
   );
@@ -942,6 +957,10 @@ export async function runLifestyleWorkspaceReconciliation(): Promise<WorkspaceRe
     const metadata = (organization.metadata ?? {}) as Record<string, unknown>;
     const claimStatus = String(metadata.ceo_claim_status ?? "");
     const ceoAssigned = Boolean(remote.ceo_user_id);
+    const expectedOnboarding = String(metadata.onboarding_status ?? "");
+    if (expectedOnboarding && remote.onboarding_status !== expectedOnboarding) {
+      addIssue("onboarding_mismatch", "error", organization.canonical_name, "Customer onboarding state (" + String(remote.onboarding_status ?? "unset") + ") differs from Control Plane state (" + expectedOnboarding + ").");
+    }
     if ((claimStatus === "claimed" && !ceoAssigned) ||
         ((claimStatus === "pending" || claimStatus === "not_issued") && ceoAssigned)) {
       addIssue("ceo_claim_mismatch", "error", organization.canonical_name, "CEO assignment in the customer workspace conflicts with the Control Plane claim state.");
@@ -972,7 +991,7 @@ export async function runLifestyleWorkspaceReconciliation(): Promise<WorkspaceRe
     identityMismatches: issues.filter((issue) => issue.key === "name_mismatch" || issue.key === "slug_mismatch").length,
     duplicateMappings: issues.filter((issue) => issue.key === "multiple_connections" || issue.key === "duplicate_remote_mapping").length,
   };
-  const status = issues.some((issue) => issue.severity === "error") ? "degraded" : "healthy";
+  const status = issues.length > 0 ? "degraded" : "healthy";
 
   const currentProjectMetadata = (project.metadata ?? {}) as Record<string, unknown>;
   const { error: projectSaveError } = await cp
