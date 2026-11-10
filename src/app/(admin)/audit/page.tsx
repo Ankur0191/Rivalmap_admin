@@ -56,8 +56,7 @@ export default async function AuditPage() {
         <Typography
           variant="overline"
           color="primary.main"
-          fontWeight={800}
-          letterSpacing={1}
+          sx={{ fontWeight: 800, letterSpacing: 1 }}
         >
           OBSERVABILITY
         </Typography>
@@ -110,7 +109,7 @@ export default async function AuditPage() {
             </Box>
           ) : (
             <Box sx={{ p: 4, textAlign: "center" }}>
-              <Typography fontWeight={700}>
+              <Typography sx={{ fontWeight: 700 }}>
                 No audit events to display
               </Typography>
               <Typography
