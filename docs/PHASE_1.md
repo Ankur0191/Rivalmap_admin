@@ -1,38 +1,37 @@
 # Phase 1 — Control Plane Foundation
 
-## Delivered in this repository
+## Delivered
 
-- Next.js App Router + TypeScript foundation.
-- Material UI theme and administrator shell.
-- Protected admin route group.
-- Supabase cookie-based authentication through `@supabase/ssr`.
-- Server-only Control Plane client.
-- Database-backed platform-admin and role checks.
-- Initial Control Plane migration and known-project registry seed.
+- Next.js App Router + TypeScript foundation and Material UI administrator shell.
+- Protected admin route group and Supabase cookie-based authentication through `@supabase/ssr`.
+- Server-only Control Plane client and database-backed platform-admin/role checks.
 - Command Centre, Project Registry and Audit Logs foundations.
-- Setup screen that fails closed until Control Plane configuration is complete.
+- Initial Control Plane schema and known-project registry seed.
+- Dedicated Supabase project created and verified: `Rivalmap_Control_Plane`, ref `poaujuizohthunuferls`, Mumbai (`ap-south-1`).
+- Migrations `0001_control_plane_foundation.sql` and `0002_harden_control_plane_foundation.sql` applied.
+- Seven core tables verified with RLS enabled; direct `anon` and `authenticated` table access is revoked.
+- Seven role definitions and seven project registry entries seeded.
+- The audit ledger blocks update/delete operations.
+- The project's `rls_auto_enable()` event-trigger function remains enabled for DDL but is no longer executable by `anon` or `authenticated`.
 
-## Activation still required
+## Remaining activation steps
 
-The dedicated Control Plane Supabase project has not been created. The owning Supabase organization must be selected before provisioning.
+The database foundation is live, but the application is not yet runtime-connected or ready for administrator sign-in.
 
 ### Environment
 
-Copy `.env.example` to `.env.local` and set:
+Set these in the local `.env.local` file or the Vercel project's server-side environment configuration:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SECRET_KEY` (server only)
+- `SUPABASE_SECRET_KEY` — server only; never expose this as a `NEXT_PUBLIC_*` variable.
 
-### Apply migration
-
-Apply `supabase/migrations/0001_control_plane_foundation.sql` ONLY to the dedicated Control Plane project. Do not apply it to TICRivalmap or Lifestyle Rivalmap.
+The secret key must be copied from the Control Plane project's API Keys settings directly into the deployment's encrypted environment variables. Do not commit it to GitHub or paste it into chat.
 
 ### Bootstrap the first Super Admin
 
 1. Create the owner's Auth user in the Control Plane project's Auth dashboard with a verified email.
-2. Open the Control Plane SQL editor.
-3. Replace `OWNER_EMAIL_HERE` with the exact verified email and run:
+2. Run the following SQL after replacing `OWNER_EMAIL_HERE` with that exact email:
 
 ```sql
 insert into public.platform_admins (user_id,email,display_name,status)
@@ -46,9 +45,16 @@ select id,'super_admin',id from auth.users where lower(email)=lower('OWNER_EMAIL
 on conflict (user_id,role_code) do nothing;
 ```
 
-4. Sign in at the application login page.
+3. Sign in at the application login page.
 
 There is deliberately no public administrator signup route. Additional admins should be provisioned by an authorized Super Admin in a later phase.
+
+## Security notes
+
+- Control Plane tables are backend-mediated. Their lack of RLS policies is intentional because browser roles have no table privileges; the server-only secret key is used for privileged access.
+- Do not apply these migrations to TICRivalmap or Lifestyle Rivalmap.
+- Customer-project adapter secrets are not yet configured. The registry entries are metadata only until the server-side adapters are securely provisioned.
+- MFA enforcement and CI/build verification remain production-readiness tasks.
 
 ## Local development
 
@@ -65,13 +71,3 @@ npm run lint
 npm run typecheck
 npm run build
 ```
-
-## Acceptance criteria
-
-- Unauthenticated users are redirected to login.
-- An authenticated but unregistered user is denied platform access.
-- Only active platform admins with `super_admin` or `platform_admin` role can access protected routes.
-- Privileged credentials remain server-only.
-- Customer Supabase projects are not modified by this migration.
-- Audit events are append-only.
-- Live metrics are not fabricated when the Control Plane is unavailable.
