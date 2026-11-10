@@ -61,19 +61,24 @@ export function OrganizationHealthControls({
   async function runCheck() {
     setBusy(true);
     setError(null);
-    const result: OrganizationHealthCheckResult = await runOrganizationHealthCheck(organizationId);
-    setBusy(false);
-    if (!result.success) {
-      setError(result.error);
-      return;
+    try {
+      const result: OrganizationHealthCheckResult = await runOrganizationHealthCheck(organizationId);
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+      setHealth({
+        status: result.status,
+        checkedAt: result.checkedAt,
+        checks: result.checks,
+        metrics: result.metrics,
+        driftItems: result.driftItems,
+      });
+    } catch {
+      setError("The health check failed unexpectedly. Check deployment logs before retrying.");
+    } finally {
+      setBusy(false);
     }
-    setHealth({
-      status: result.status,
-      checkedAt: result.checkedAt,
-      checks: result.checks,
-      metrics: result.metrics,
-      driftItems: result.driftItems,
-    });
   }
 
   return (
