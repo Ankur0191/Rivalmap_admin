@@ -1,34 +1,192 @@
 import type { Metadata } from "next";
-import { Card, CardContent, Stack, Typography } from "@mui/material";
+import NextLink from "@/components/ui/next-link";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material";
+import { ArrowOutwardRounded, ApartmentRounded, CheckCircleOutlineRounded, ScheduleRounded } from "@mui/icons-material";
+import { getOrganizationDirectory } from "@/lib/data/organizations";
 
 export const metadata: Metadata = { title: "Organizations" };
 
-export default function OrganizationsPage() {
+function statusColor(status: string): "success" | "warning" | "error" | "default" {
+  if (status === "active" || status === "connected" || status === "claimed") return "success";
+  if (status === "provisioning" || status === "pending" || status === "pending_ceo_claim") return "warning";
+  if (status === "suspended" || status === "archived" || status === "failed" || status === "disconnected") return "error";
+  return "default";
+}
+
+function pretty(value: string | null | undefined) {
+  if (!value) return "—";
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function dateLabel(value: unknown) {
+  if (typeof value !== "string" || !value) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? null
+    : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+export default async function OrganizationsPage() {
+  const organizations = await getOrganizationDirectory();
+  const activeCount = organizations.filter((item) => item.lifecycleStatus === "active").length;
+  const claimPendingCount = organizations.filter((item) =>
+    item.metadata.ceo_claim_status === "pending" ||
+    item.metadata.onboarding_status === "pending_ceo_claim"
+  ).length;
+  const connectedCount = organizations.filter((item) =>
+    item.connections.some((connection) => connection.status === "connected")
+  ).length;
+
   return (
-    <Stack spacing={2.5}>
-      <div>
-        <Typography
-          variant="overline"
-          color="primary.main"
-          sx={{ fontWeight: 800 }}
-        >
-          PLATFORM
-        </Typography>
-        <Typography variant="h4">Organizations</Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.7 }}>
-          Global organization directory and cross-project workspace mappings.
-        </Typography>
-      </div>
+    <Stack spacing={3}>
+      <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
+        <Box>
+          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>
+            PLATFORM
+          </Typography>
+          <Typography variant="h4">Organizations</Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.7 }}>
+            Global organization registry, customer workspaces and executive ownership.
+          </Typography>
+        </Box>
+        <Button component={NextLink} href="/projects" variant="outlined" endIcon={<ArrowOutwardRounded />}>
+          Project registry
+        </Button>
+      </Box>
+
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
+        <Card><CardContent sx={{ p: 2.4 }}>
+          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            <Typography color="text.secondary" variant="body2">Registered organizations</Typography>
+            <ApartmentRounded color="primary" />
+          </Stack>
+          <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{organizations.length}</Typography>
+          <Typography variant="caption" color="text.secondary">Canonical platform records</Typography>
+        </CardContent></Card>
+        <Card><CardContent sx={{ p: 2.4 }}>
+          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            <Typography color="text.secondary" variant="body2">Active workspaces</Typography>
+            <CheckCircleOutlineRounded color="success" />
+          </Stack>
+          <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{activeCount}</Typography>
+          <Typography variant="caption" color="text.secondary">Ready for customer operations</Typography>
+        </CardContent></Card>
+        <Card><CardContent sx={{ p: 2.4 }}>
+          <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            <Typography color="text.secondary" variant="body2">Awaiting CEO claim</Typography>
+            <ScheduleRounded color="warning" />
+          </Stack>
+          <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{claimPendingCount}</Typography>
+          <Typography variant="caption" color="text.secondary">Pre-provisioned, unclaimed tenants</Typography>
+        </CardContent></Card>
+      </Box>
+
+      <Alert severity="info">
+        Customer workspaces remain in their own project database. This directory mirrors their canonical identity and connection state; CEO claim and membership are completed inside the customer workspace.
+      </Alert>
+
       <Card>
-        <CardContent sx={{ p: 3 }}>
-          <Typography sx={{ fontWeight: 750 }}>
-            Organization management is scheduled for Phase 2.
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.7 }}>
-            The control-plane schema establishes the global organization and
-            project-connection model. Creation, provisioning, CEO invitations
-            and workspace lifecycle controls will be enabled in the next phase.
-          </Typography>
+        <CardContent sx={{ p: 0 }}>
+          <Box sx={{ p: 2.5, borderBottom: "1px solid", borderColor: "divider" }}>
+            <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", sm: "center" }, gap: 1 }}>
+              <Box>
+                <Typography sx={{ fontWeight: 750 }}>Organization directory</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {connectedCount} of {organizations.length} organizations have a verified project connection
+                </Typography>
+              </Box>
+              <Chip size="small" label="CONTROL PLANE" color="primary" variant="outlined" />
+            </Stack>
+          </Box>
+
+          {organizations.length ? (
+            <TableContainer sx={{ overflowX: "auto" }}>
+              <Table sx={{ minWidth: 900 }}>
+                <TableHead>
+                  <TableRow sx={{ "& th": { bgcolor: "#f8fafc", color: "text.secondary", fontWeight: 750, whiteSpace: "nowrap" } }}>
+                    <TableCell>Organization</TableCell>
+                    <TableCell>Industry</TableCell>
+                    <TableCell>Lifecycle</TableCell>
+                    <TableCell>Customer workspace</TableCell>
+                    <TableCell>CEO ownership</TableCell>
+                    <TableCell>Last verified</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {organizations.map((organization) => {
+                    const connection = organization.connections[0];
+                    const claimStatus = String(organization.metadata.ceo_claim_status ?? "unknown");
+                    const claimExpiry = dateLabel(
+                      organization.metadata.claim_expires_at ??
+                      connection?.metadata.claim_expires_at
+                    );
+                    const isPending = claimStatus === "pending" ||
+                      organization.metadata.onboarding_status === "pending_ceo_claim";
+
+                    return (
+                      <TableRow key={organization.id} hover>
+                        <TableCell>
+                          <Typography sx={{ fontWeight: 750 }}>{organization.name}</Typography>
+                          <Typography variant="caption" color="text.secondary">{organization.slug}</Typography>
+                        </TableCell>
+                        <TableCell>{pretty(organization.industry)}</TableCell>
+                        <TableCell>
+                          <Chip size="small" color={statusColor(organization.lifecycleStatus)} label={pretty(organization.lifecycleStatus)} variant="outlined" />
+                        </TableCell>
+                        <TableCell>
+                          {connection ? (
+                            <Stack spacing={0.3} sx={{ alignItems: "flex-start" }}>
+                              <Typography variant="body2" sx={{ fontWeight: 650 }}>{connection.projectName}</Typography>
+                              <Typography variant="caption" color="text.secondary">{connection.remoteSlug ?? "Remote workspace"} · {pretty(connection.status)}</Typography>
+                              <Typography variant="caption" color="text.secondary">Ref: {connection.remoteOrganizationId ?? "Not mapped"}</Typography>
+                            </Stack>
+                          ) : (
+                            <Chip size="small" label="Not connected" color="warning" variant="outlined" />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Stack spacing={0.4} sx={{ alignItems: "flex-start" }}>
+                            <Chip
+                              size="small"
+                              color={isPending ? "warning" : claimStatus === "claimed" ? "success" : "default"}
+                              label={isPending ? "Awaiting CEO claim" : pretty(claimStatus)}
+                              variant="outlined"
+                            />
+                            {claimExpiry ? <Typography variant="caption" color="text.secondary">Code expires {claimExpiry}</Typography> : null}
+                          </Stack>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2">{dateLabel(connection?.lastVerifiedAt) ?? "—"}</Typography>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Box sx={{ p: 5, textAlign: "center" }}>
+              <Typography sx={{ fontWeight: 750 }}>No organizations are registered</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.7 }}>
+                Organizations will appear here after their customer workspace is provisioned and mapped to a registered project.
+              </Typography>
+            </Box>
+          )}
         </CardContent>
       </Card>
     </Stack>
