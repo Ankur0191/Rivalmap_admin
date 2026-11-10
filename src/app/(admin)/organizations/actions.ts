@@ -793,3 +793,226 @@ export async function runOrganizationHealthCheck(
 
   return persist(status, checks, metrics, driftItems, true);
 }
+
+
+export type WorkspaceReconciliationIssue = {
+  key: string;
+  severity: "warning" | "error";
+  organizationName: string;
+  detail: string;
+};
+
+export type WorkspaceReconciliationResult =
+  | {
+      success: true;
+      status: "healthy" | "degraded";
+      checkedAt: string;
+      counts: {
+        registeredOrganizations: number;
+        remoteWorkspaces: number;
+        mappedConnections: number;
+        missingMappings: number;
+        missingRemoteWorkspaces: number;
+        untrackedRemoteWorkspaces: number;
+        identityMismatches: number;
+        duplicateMappings: number;
+      };
+      issues: WorkspaceReconciliationIssue[];
+    }
+  | { success: false; error: string };
+
+export async function runLifestyleWorkspaceReconciliation(): Promise<WorkspaceReconciliationResult> {
+  const actor = await requirePlatformAdmin();
+  if (!hasLifestyleAdminConfiguration()) {
+    return { success: false, error: "Lifestyle customer-project credentials are not configured." };
+  }
+
+  const cp = createControlPlaneAdminClient();
+  const { data: project, error: projectError } = await cp
+    .from("platform_projects")
+    .select("id,code,project_ref,metadata")
+    .eq("project_ref", LIFESTYLE_PROJECT_REF)
+    .maybeSingle();
+
+  if (projectError || !project || project.code !== "lifestyle_rivalmap") {
+    return { success: false, error: "Lifestyle Rivalmap is not registered in the Control Plane project registry." };
+  }
+
+  const { data: organizationRows, error: organizationsError } = await cp
+    .from("platform_organizations")
+    .select("id,canonical_name,canonical_slug,metadata")
+    .order("canonical_name", { ascending: true });
+
+  if (organizationsError) {
+    return { success: false, error: "The Control Plane organization registry could not be read." };
+  }
+
+  const { data: connectionRows, error: connectionsError } = await cp
+    .from("platform_org_connections")
+    .select("id,platform_organization_id,remote_organization_id,remote_slug,connection_status,metadata")
+    .eq("platform_project_id", project.id);
+
+  if (connectionsError) {
+    return { success: false, error: "Lifestyle workspace mappings could not be read from the Control Plane." };
+  }
+
+  const lifestyle = createLifestyleAdminClient();
+  const remoteRows: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    onboarding_status: string | null;
+    ceo_user_id: string | null;
+  }> = [];
+  const pageSize = 500;
+  for (let page = 0; page < 20; page += 1) {
+    const { data, error } = await lifestyle
+      .from("organizations")
+      .select("id,name,slug,onboarding_status,ceo_user_id")
+      .order("created_at", { ascending: true })
+      .range(page * pageSize, page * pageSize + pageSize - 1);
+    if (error) {
+      return { success: false, error: "The customer workspace registry could not be read from Lifestyle Rivalmap." };
+    }
+    remoteRows.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+  }
+
+  const organizations = organizationRows ?? [];
+  const connections = connectionRows ?? [];
+  const remoteById = new Map(remoteRows.map((row) => [row.id, row]));
+  const connectionsByOrganization = new Map<string, typeof connections>();
+  for (const connection of connections) {
+    const current = connectionsByOrganization.get(connection.platform_organization_id) ?? [];
+    current.push(connection);
+    connectionsByOrganization.set(connection.platform_organization_id, current);
+  }
+
+  const lifestyleOrganizations = organizations.filter((organization) => {
+    const metadata = (organization.metadata ?? {}) as Record<string, unknown>;
+    return metadata.source_system === "lifestyle_rivalmap" ||
+      connectionsByOrganization.has(organization.id);
+  });
+
+  const issues: WorkspaceReconciliationIssue[] = [];
+  const addIssue = (
+    key: string,
+    severity: "warning" | "error",
+    organizationName: string,
+    detail: string,
+  ) => issues.push({ key, severity, organizationName, detail });
+
+  const referencedRemoteIds = new Map<string, string[]>();
+  let mappedConnections = 0;
+
+  for (const organization of lifestyleOrganizations) {
+    const orgConnections = connectionsByOrganization.get(organization.id) ?? [];
+    if (orgConnections.length === 0) {
+      addIssue("missing_mapping", "error", organization.canonical_name, "No Lifestyle customer-project connection exists in the Control Plane.");
+      continue;
+    }
+    if (orgConnections.length > 1) {
+      addIssue("multiple_connections", "error", organization.canonical_name, orgConnections.length + " Lifestyle connection records exist for one platform organization.");
+    }
+
+    const connection = orgConnections[0];
+    if (!connection.remote_organization_id) {
+      addIssue("missing_remote_id", "error", organization.canonical_name, "The Control Plane connection has no customer organization ID.");
+      continue;
+    }
+
+    mappedConnections += 1;
+    const references = referencedRemoteIds.get(connection.remote_organization_id) ?? [];
+    references.push(organization.canonical_name);
+    referencedRemoteIds.set(connection.remote_organization_id, references);
+
+    const remote = remoteById.get(connection.remote_organization_id);
+    if (!remote) {
+      addIssue("missing_remote_workspace", "error", organization.canonical_name, "The mapped customer organization ID does not exist in Lifestyle Rivalmap.");
+      continue;
+    }
+
+    if (remote.name.trim().toLowerCase() !== organization.canonical_name.trim().toLowerCase()) {
+      addIssue("name_mismatch", "warning", organization.canonical_name, "The canonical organization name differs from the customer workspace name (" + remote.name + ").");
+    }
+    if (remote.slug !== organization.canonical_slug || remote.slug !== connection.remote_slug) {
+      addIssue("slug_mismatch", "error", organization.canonical_name, "The canonical slug, stored connection slug and customer workspace slug do not all match.");
+    }
+
+    const metadata = (organization.metadata ?? {}) as Record<string, unknown>;
+    const claimStatus = String(metadata.ceo_claim_status ?? "");
+    const ceoAssigned = Boolean(remote.ceo_user_id);
+    if ((claimStatus === "claimed" && !ceoAssigned) ||
+        ((claimStatus === "pending" || claimStatus === "not_issued") && ceoAssigned)) {
+      addIssue("ceo_claim_mismatch", "error", organization.canonical_name, "CEO assignment in the customer workspace conflicts with the Control Plane claim state.");
+    }
+  }
+
+  for (const [remoteId, names] of referencedRemoteIds) {
+    if (names.length > 1) {
+      addIssue("duplicate_remote_mapping", "error", names.join(", "), "Multiple Control Plane organizations point to the same customer workspace ID (" + remoteId + ").");
+    }
+  }
+
+  const mappedRemoteIds = new Set(referencedRemoteIds.keys());
+  for (const remote of remoteRows) {
+    if (!mappedRemoteIds.has(remote.id)) {
+      addIssue("untracked_remote_workspace", "warning", remote.name, "This customer workspace has no matching Control Plane connection. No automatic import or deletion was attempted.");
+    }
+  }
+
+  const checkedAt = new Date().toISOString();
+  const counts = {
+    registeredOrganizations: lifestyleOrganizations.length,
+    remoteWorkspaces: remoteRows.length,
+    mappedConnections,
+    missingMappings: issues.filter((issue) => issue.key === "missing_mapping" || issue.key === "missing_remote_id").length,
+    missingRemoteWorkspaces: issues.filter((issue) => issue.key === "missing_remote_workspace").length,
+    untrackedRemoteWorkspaces: issues.filter((issue) => issue.key === "untracked_remote_workspace").length,
+    identityMismatches: issues.filter((issue) => issue.key === "name_mismatch" || issue.key === "slug_mismatch").length,
+    duplicateMappings: issues.filter((issue) => issue.key === "multiple_connections" || issue.key === "duplicate_remote_mapping").length,
+  };
+  const status = issues.some((issue) => issue.severity === "error") ? "degraded" : "healthy";
+
+  const currentProjectMetadata = (project.metadata ?? {}) as Record<string, unknown>;
+  const { error: projectSaveError } = await cp
+    .from("platform_projects")
+    .update({
+      metadata: {
+        ...currentProjectMetadata,
+        workspace_reconciliation: {
+          status,
+          checked_at: checkedAt,
+          counts,
+          issue_count: issues.length,
+        },
+      },
+      last_health_check_at: checkedAt,
+    })
+    .eq("id", project.id);
+
+  if (projectSaveError) {
+    return { success: false, error: "The reconciliation ran, but its project-level summary could not be saved." };
+  }
+
+  const { error: auditError } = await cp.from("admin_audit_events").insert({
+    actor_user_id: actor.userId,
+    actor_email: actor.email,
+    action: "platform.project.workspace_reconciliation",
+    target_type: "platform_project",
+    target_id: project.id,
+    project_code: "lifestyle_rivalmap",
+    summary: status === "healthy"
+      ? "Lifestyle customer workspaces were reconciled with the Control Plane; no mapping drift was found."
+      : "Lifestyle customer workspaces were reconciled with the Control Plane; mapping issues require review.",
+    metadata: { status, checked_at: checkedAt, counts, issues },
+  });
+
+  if (auditError) {
+    return { success: false, error: "The reconciliation completed and was saved, but its audit event could not be recorded." };
+  }
+
+  revalidatePath("/organizations");
+  revalidatePath("/audit");
+  return { success: true, status, checkedAt, counts, issues };
+}
