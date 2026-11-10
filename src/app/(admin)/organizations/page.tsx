@@ -64,9 +64,14 @@ export default async function OrganizationsPage() {
             Global organization registry, customer workspaces and executive ownership.
           </Typography>
         </Box>
-        <Button component={NextLink} href="/projects" variant="outlined" endIcon={<ArrowOutwardRounded />}>
-          Project registry
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button component={NextLink} href="/projects" variant="outlined" endIcon={<ArrowOutwardRounded />}>
+            Project registry
+          </Button>
+          <Button component={NextLink} href="/organizations/new" variant="contained">
+            New organization
+          </Button>
+        </Stack>
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
@@ -116,7 +121,7 @@ export default async function OrganizationsPage() {
 
           {organizations.length ? (
             <TableContainer sx={{ overflowX: "auto" }}>
-              <Table sx={{ minWidth: 900 }}>
+              <Table sx={{ minWidth: 1040 }}>
                 <TableHead>
                   <TableRow sx={{ "& th": { bgcolor: "#f8fafc", color: "text.secondary", fontWeight: 750, whiteSpace: "nowrap" } }}>
                     <TableCell>Organization</TableCell>
@@ -125,6 +130,7 @@ export default async function OrganizationsPage() {
                     <TableCell>Customer workspace</TableCell>
                     <TableCell>CEO ownership</TableCell>
                     <TableCell>Last verified</TableCell>
+                    <TableCell>Manage</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -172,6 +178,11 @@ export default async function OrganizationsPage() {
                         </TableCell>
                         <TableCell>
                           <Typography variant="body2">{dateLabel(connection?.lastVerifiedAt) ?? "—"}</Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Button component={NextLink} href={"/organizations/" + organization.id} size="small" variant="outlined">
+                            Manage
+                          </Button>
                         </TableCell>
                       </TableRow>
                     );
