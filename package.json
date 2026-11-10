@@ -3,7 +3,7 @@
   "engines":{"node":">=20.9.0"},
   "scripts":{"dev":"next dev","build":"next build","start":"next start","lint":"eslint .","typecheck":"tsc --noEmit"},
   "dependencies":{
-    "@emotion/react":"^11.14.0","@emotion/styled":"^11.14.1",
+    "@emotion/cache":"^11.14.0","@emotion/react":"^11.14.0","@emotion/styled":"^11.14.1",
     "@mui/icons-material":"^9.0.0","@mui/material":"^9.0.0","@mui/material-nextjs":"^9.0.0",
     "@supabase/ssr":"^0.12.7","@supabase/supabase-js":"^2.119.0",
     "next":"^16.4.6","react":"^19.2.0","react-dom":"^19.2.0","server-only":"^0.0.1"

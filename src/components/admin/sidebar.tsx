@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { usePathname } from "next/navigation";
 import { AnalyticsRounded, ApartmentRounded, AssignmentTurnedInRounded, DashboardRounded, DatabaseRounded, FactCheckRounded, GroupRounded, HistoryRounded, SettingsRounded, ShieldRounded } from "@mui/icons-material";
 import { Box, Divider, List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
@@ -17,10 +17,10 @@ export function Sidebar(){
   </Box>
   {sections.map(section=><Box key={section.label} sx={{mb:2.5}}>
    <Typography variant="caption" sx={{display:"block",px:1.2,mb:.9,color:"rgba(235,243,251,.48)",fontWeight:750,letterSpacing:1.1}}>{section.label}</Typography>
-   <List disablePadding>{section.items.map(item=>{const active=pathname===item.href||(item.href!=="/dashboard"&&pathname.startsWith(item.href));const Icon=item.icon;return <ListItemButton key={item.href} component={Link} href={item.href} selected={active} sx={{borderRadius:2,px:1.2,py:1,mb:.35,color:active?"#fff":"rgba(235,243,251,.75)","&.Mui-selected":{bgcolor:"rgba(73,153,211,.22)",color:"#fff"},"&.Mui-selected:hover":{bgcolor:"rgba(73,153,211,.28)"},"&:hover":{bgcolor:"rgba(255,255,255,.07)"}}}><ListItemIcon sx={{minWidth:36,color:"inherit"}}><Icon fontSize="small"/></ListItemIcon><ListItemText primary={item.label} primaryTypographyProps={{fontSize:13.5,fontWeight:active?700:550}}/></ListItemButton>})}</List>
+   <List disablePadding>{section.items.map(item=>{const active=pathname===item.href||(item.href!=="/dashboard"&&pathname.startsWith(item.href));const Icon=item.icon;return <ListItemButton key={item.href} component={NextLink} href={item.href} selected={active} sx={{borderRadius:2,px:1.2,py:1,mb:.35,color:active?"#fff":"rgba(235,243,251,.75)","&.Mui-selected":{bgcolor:"rgba(73,153,211,.22)",color:"#fff"},"&.Mui-selected:hover":{bgcolor:"rgba(73,153,211,.28)"},"&:hover":{bgcolor:"rgba(255,255,255,.07)"}}}><ListItemIcon sx={{minWidth:36,color:"inherit"}}><Icon fontSize="small"/></ListItemIcon><ListItemText primary={item.label} primaryTypographyProps={{fontSize:13.5,fontWeight:active?700:550}}/></ListItemButton>})}</List>
   </Box>)}
   <Box sx={{flexGrow:1}}/><Divider sx={{borderColor:"rgba(255,255,255,.12)",mb:1.5}}/>
-  <List disablePadding><ListItemButton component={Link} href="/settings" sx={{borderRadius:2,color:"rgba(235,243,251,.72)"}}><ListItemIcon sx={{minWidth:36,color:"inherit"}}><SettingsRounded fontSize="small"/></ListItemIcon><ListItemText primary="Settings" primaryTypographyProps={{fontSize:13.5}}/></ListItemButton></List>
+  <List disablePadding><ListItemButton component={NextLink} href="/settings" sx={{borderRadius:2,color:"rgba(235,243,251,.72)"}}><ListItemIcon sx={{minWidth:36,color:"inherit"}}><SettingsRounded fontSize="small"/></ListItemIcon><ListItemText primary="Settings" primaryTypographyProps={{fontSize:13.5}}/></ListItemButton></List>
   <Typography variant="caption" sx={{color:"rgba(235,243,251,.42)",px:1.2,pt:1.5}}>Platform control plane · v0.1</Typography>
  </Box>
 }

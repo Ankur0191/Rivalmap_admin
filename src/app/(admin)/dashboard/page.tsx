@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import NextLink from "@/components/ui/next-link";
 import { ApartmentRounded, DatabaseRounded, HistoryRounded, ShieldRounded, ArrowForwardRounded, CheckCircleOutlineRounded, LockOutlined } from "@mui/icons-material";
 import { Alert, Box, Button, Card, CardContent, Chip, Stack, Typography } from "@mui/material";
 import { MetricCard } from "@/components/ui/metric-card";
@@ -32,7 +32,7 @@ export default async function DashboardPage(){
     {modules.map(module=><Card key={module.title} sx={{height:"100%"}}><CardContent sx={{p:2.4,height:"100%",display:"flex",flexDirection:"column"}}>
      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{mb:1.2}}><Typography fontWeight={750}>{module.title}</Typography><Chip size="small" label={module.label} variant="outlined"/></Stack>
      <Typography variant="body2" color="text.secondary" sx={{lineHeight:1.6,flex:1}}>{module.description}</Typography>
-     <Button component={Link} href={module.href} endIcon={<ArrowForwardRounded/>} sx={{alignSelf:"flex-start",mt:2,px:0}}>Open module</Button>
+     <Button component={NextLink} href={module.href} endIcon={<ArrowForwardRounded/>} sx={{alignSelf:"flex-start",mt:2,px:0}}>Open module</Button>
     </CardContent></Card>)}
    </Box>
   </Box>
