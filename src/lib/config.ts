@@ -1,0 +1,1 @@
+export const appConfig={name:"Rivalmap Super Admin",shortName:"Rivalmap",controlPlaneProjectName:"Rivalmap_Control_Plane",controlPlaneDomain:"admin.rivalmap.ai"} as const;
