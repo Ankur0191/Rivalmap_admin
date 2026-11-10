@@ -86,7 +86,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
         <Card variant="outlined">
           <CardContent>
             <Stack spacing={2}>
-              <Stack direction="row" spacing={1} alignItems="center">
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <CheckCircleRounded color="success" />
                 <Typography variant="h6" sx={{ fontWeight: 750 }}>Workspace pre-provisioned</Typography>
               </Stack>
@@ -104,7 +104,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                 fullWidth
                 multiline
                 minRows={2}
-                inputProps={{ readOnly: true, "aria-label": "One-time CEO claim code" }}
+                slotProps={{ htmlInput: { readOnly: true, "aria-label": "One-time CEO claim code" } }}
                 sx={{ "& textarea": { fontFamily: "monospace", fontSize: 13, overflowWrap: "anywhere" } }}
               />
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
@@ -149,7 +149,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                 onChange={(event) => updateName(event.target.value)}
                 required
                 fullWidth
-                inputProps={{ maxLength: 120 }}
+                slotProps={{ htmlInput: { maxLength: 120 } }}
               />
               <TextField
                 label="Workspace slug"
@@ -158,7 +158,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                 required
                 fullWidth
                 helperText="Lowercase letters, numbers and single hyphens."
-                inputProps={{ maxLength: 80, pattern: "[a-z0-9]+(-[a-z0-9]+)*" }}
+                slotProps={{ htmlInput: { maxLength: 80, pattern: "[a-z0-9]+(-[a-z0-9]+)*" } }}
               />
               <TextField
                 label="Authorized CEO work email"
