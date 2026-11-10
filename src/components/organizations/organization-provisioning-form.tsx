@@ -122,7 +122,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
               {claimLink && (
                 <Box>
                   <Typography variant="subtitle2">CEO claim link</Typography>
-                  <TextField value={claimLink} fullWidth inputProps={{ readOnly: true }} size="small" />
+                  <TextField value={claimLink} fullWidth slotProps={{ htmlInput: { readOnly: true } }} size="small" />
                   <Typography variant="caption" color="text.secondary">The claim code is not embedded in this link. Share the link and code separately through an approved channel.</Typography>
                 </Box>
               )}
