@@ -12,7 +12,7 @@ TICRivalmap and Lifestyle Rivalmap remain independent source-of-truth databases.
 
 - `platform_projects` identifies each Supabase project.
 - `platform_organizations` identifies an organization globally.
-- `platform_org_connections` maps a global organization to its project-local organization record.
+- `platform_org_connections` maps a global organization to its project-local organization record. The Control Plane stores the canonical directory and connection metadata; customer membership and CEO identity stay in the customer project.
 - User identities are namespaced by project because Supabase Auth UUIDs are project-specific.
 
 ## Application layers
@@ -27,4 +27,4 @@ TICRivalmap and Lifestyle Rivalmap remain independent source-of-truth databases.
 
 ## Phase boundaries
 
-Phase 1 establishes the secure shell and Control Plane schema. Organization provisioning is Phase 2. Intelligence inspection is Phase 4. Editorial workflows are Phase 5. First-party analytics is Phase 6.
+Phase 1 establishes the secure shell and Control Plane schema. Phase 2 synchronizes canonical organizations, maps customer workspaces and supports one-time CEO claims. Privileged customer-project provisioning adapters are server-only and require separate per-project credentials. Intelligence inspection is Phase 4. Editorial workflows are Phase 5. First-party analytics is Phase 6.
