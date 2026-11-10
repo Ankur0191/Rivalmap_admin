@@ -32,9 +32,10 @@ The Quintessentially workspace already existed in the Lifestyle project, so Phas
 
 1. **Complete the real CEO claim.** The intended CEO must sign in or create a Lifestyle Auth account with a verified email, open the company-specific claim link, and enter the existing one-time claim code. The raw code is not stored in the Control Plane or source control. Reissue it only if the original handoff code is unavailable.
 2. **Bind the claim to the intended CEO email.** The current claim is a high-entropy, single-use bearer code plus verified-email authentication. Once the authorized CEO email is provided, add an email binding to the private claim record before handing over a fresh code.
-3. **Add privileged Lifestyle project adapter to the Super Admin app.** At present, the Super Admin Vercel project has the Control Plane URL, publishable key and server-only Control Plane secret; it does not have a Lifestyle project secret. Until that separate credential is provisioned, the directory is a synchronized registry and cannot create/reissue customer workspaces from the Super Admin UI.
-4. **Implement provisioning and claim administration UI.** Create workspace, issue/revoke/rotate claim, bind CEO email, and reflect provisioning failures as explicit connection states. These operations must run server-side and write audit events.
-5. **Add dedicated-project provisioning** as a distinct, explicitly approved action. Shared workspace creation must not silently imply a dedicated database.
+3. **Attach a customer-facing domain to the Lifestyle app.** Its current `lifestylerivalmap.vercel.app` alias is covered by Vercel SSO protection (`all_except_custom_domains`). The external CEO should not be sent this default alias. The existing `demo.rivalmap.ai` domain belongs to a different Vercel project, so it must not be repointed without an explicit decision.
+4. **Add privileged Lifestyle project adapter to the Super Admin app.** At present, the Super Admin Vercel project has the Control Plane URL, publishable key and server-only Control Plane secret; it does not have a Lifestyle project secret. Until that separate credential is provisioned, the directory is a synchronized registry and cannot create/reissue customer workspaces from the Super Admin UI.
+5. **Implement provisioning and claim administration UI.** Create workspace, issue/revoke/rotate claim, bind CEO email, and reflect provisioning failures as explicit connection states. These operations must run server-side and write audit events.
+6. **Add dedicated-project provisioning** as a distinct, explicitly approved action. Shared workspace creation must not silently imply a dedicated database.
 
 ## Security boundaries
 
