@@ -18,6 +18,8 @@ import {
 } from "@mui/material";
 import { ArrowOutwardRounded, ApartmentRounded, CheckCircleOutlineRounded, ScheduleRounded } from "@mui/icons-material";
 import { getOrganizationDirectory } from "@/lib/data/organizations";
+import { hasLifestyleAdminConfiguration } from "@/lib/supabase/lifestyle-admin";
+import { OrganizationReconciliationControls } from "@/components/organizations/organization-reconciliation-controls";
 
 export const metadata: Metadata = { title: "Organizations" };
 
@@ -104,6 +106,8 @@ export default async function OrganizationsPage() {
       <Alert severity="info">
         Customer workspaces remain in their own project database. This directory mirrors their canonical identity and connection state; CEO claim and membership are completed inside the customer workspace.
       </Alert>
+
+      <OrganizationReconciliationControls adapterReady={hasLifestyleAdminConfiguration()} />
 
       <Card>
         <CardContent sx={{ p: 0 }}>
