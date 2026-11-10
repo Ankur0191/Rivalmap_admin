@@ -169,7 +169,7 @@ export function OrganizationClaimControls({
               </Button>
               <Box>
                 <Typography variant="subtitle2">CEO claim link</Typography>
-                <TextField value={claimLink} fullWidth size="small" inputProps={{ readOnly: true }} />
+                <TextField value={claimLink} fullWidth size="small" slotProps={{ htmlInput: { readOnly: true } }} />
                 <Button size="small" startIcon={<ContentCopyRounded />} onClick={() => void copy(claimLink)}>
                   Copy claim link
                 </Button>
