@@ -22,7 +22,7 @@ Do not trust user-editable user metadata for authorization. Do not accept role n
 
 ## Session security
 
-- Enable MFA for platform administrators.
+- Require MFA before production launch; the `mfa_required` flag is reserved for explicit enforcement once the enrollment/assurance flow is enabled.
 - Configure a short, appropriate JWT lifetime for the Control Plane.
 - Revoke sessions when an administrator is suspended.
 - Re-check active administrator status on sensitive server operations.

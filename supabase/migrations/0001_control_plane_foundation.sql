@@ -16,7 +16,7 @@ create table if not exists public.platform_admins (
   email text,
   display_name text,
   status text not null default 'pending' check (status in ('pending','active','suspended')),
-  mfa_required boolean not null default true,
+  mfa_required boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -75,13 +75,13 @@ create table if not exists public.platform_org_connections (
 
 create table if not exists public.admin_audit_events (
   id uuid primary key default gen_random_uuid(),
-  actor_user_id uuid references auth.users(id) on delete set null,
+  actor_user_id uuid,
   actor_email text,
   action text not null,
   target_type text,
   target_id text,
   project_code text,
-  organization_id uuid references public.platform_organizations(id) on delete set null,
+  organization_id uuid,
   summary text,
   before_state jsonb,
   after_state jsonb,
