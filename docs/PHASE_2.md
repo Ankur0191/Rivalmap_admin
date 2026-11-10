@@ -47,7 +47,7 @@ The Super Admin account is not a member or CEO of any customer workspace.
 1. Run one authenticated dashboard-to-customer-project smoke test from `/organizations/new`: provision a temporary workspace with no CEO email, open its Manage page, issue a claim, then revoke it. Database-level rollback tests have already verified role seeding, wrong-email rejection, unverified-email rejection, claim rotation, successful CEO membership/role assignment, single-use behavior and revocation. No test users, tenants or claims remain.
 2. After the dashboard-to-database connection is confirmed, archive/remove the temporary workspace according to the customer-data retention policy. Do not use Aspire or Quintessentially for this test.
 3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed. This remains intentionally pending; no CEO identity was inferred or assigned.
-4. Add connection health checks and a scheduled drift reconciliation between the Control Plane registry and customer project.
+4. On-demand connection health checks and cross-registry drift reconciliation are delivered in [Phase 2.5](./PHASE_2_5.md). Scheduled recurring checks and any approved metadata repair remain follow-up work.
 5. Implement dedicated-project provisioning as a separate, explicitly approved action. Shared workspace creation never silently implies a dedicated database.
 
 ## Security boundaries
