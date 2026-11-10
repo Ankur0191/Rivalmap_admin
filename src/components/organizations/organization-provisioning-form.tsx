@@ -32,6 +32,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [claimCode, setClaimCode] = useState<string | null>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
+  const [claimLink, setClaimLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   function updateName(value: string) {
@@ -59,6 +60,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
 
     setOrganizationId(result.organizationId);
     setClaimCode(result.claimCode ?? null);
+    setClaimLink(result.remoteOrganizationId ? "https://lifestylerivalmap.vercel.app/onboarding/claim?organizationId=" + encodeURIComponent(result.remoteOrganizationId) : null);
     router.refresh();
   }
 
@@ -117,6 +119,13 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
                   Open organization
                 </Button>
               </Stack>
+              {claimLink && (
+                <Box>
+                  <Typography variant="subtitle2">CEO claim link</Typography>
+                  <TextField value={claimLink} fullWidth inputProps={{ readOnly: true }} size="small" />
+                  <Typography variant="caption" color="text.secondary">The claim code is not embedded in this link. Share the link and code separately through an approved channel.</Typography>
+                </Box>
+              )}
               <Alert severity="info">
                 The code is email-bound, expires after 30 days and can be used once. It is not saved in the Control Plane or included in audit logs.
               </Alert>
