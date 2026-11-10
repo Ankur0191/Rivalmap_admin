@@ -160,16 +160,15 @@ export async function createPlatformOrganization(form: {
     return { success: false, error: "The customer project connection could not be staged." };
   }
 
-  const claimCode = randomBytes(32).toString("hex");
+  const claimCode = input.claimEmail ? randomBytes(32).toString("hex") : null;
   let remoteId: string | null = null;
-  let expiresAt: string | null = null;
 
   try {
     const lifestyle = createLifestyleAdminClient();
     const { data, error } = await lifestyle.rpc("platform_provision_lifestyle_workspace", {
       p_name: input.name,
       p_slug: input.slug,
-      p_claim_email: input.claimEmail,
+      p_claim_email: input.claimEmail || null,
       p_claim_token: claimCode,
       p_region: input.region,
       p_timezone: input.timezone,
@@ -249,9 +248,9 @@ export async function createPlatformOrganization(form: {
       metadata: {
         hosting_mode: "shared",
         onboarding_status: "pending_ceo_claim",
-        ceo_claim_status: "pending",
-        claim_email: input.claimEmail,
-        claim_expires_in_days: 30,
+        ceo_claim_status: claimCode ? "pending" : "not_issued",
+        ...(input.claimEmail ? { claim_email: input.claimEmail } : {}),
+        claim_expires_in_days: claimCode ? 30 : null,
         region: input.region,
         timezone: input.timezone,
       },
@@ -265,8 +264,8 @@ export async function createPlatformOrganization(form: {
       metadata: {
         source_system: "lifestyle_rivalmap",
         onboarding_status: "pending_ceo_claim",
-        ceo_claim_status: "pending",
-        claim_email: input.claimEmail,
+        ceo_claim_status: claimCode ? "pending" : "not_issued",
+        ...(input.claimEmail ? { claim_email: input.claimEmail } : {}),
         hosting_mode: "shared",
         region: input.region,
         timezone: input.timezone,
@@ -295,11 +294,14 @@ export async function createPlatformOrganization(form: {
     actorEmail: actor.email,
     action: "platform.organization.provisioned",
     organizationId: stagingOrg.id,
-    summary: "A customer workspace was pre-provisioned and awaits its authorized CEO claim.",
+    summary: claimCode
+      ? "A customer workspace was pre-provisioned and an email-bound CEO claim was issued."
+      : "A customer workspace was pre-provisioned; CEO claim issuance is pending a confirmed work email.",
     metadata: {
       remote_organization_id: remoteId,
       remote_slug: input.slug,
-      claim_email: input.claimEmail,
+      ...(input.claimEmail ? { claim_email: input.claimEmail } : {}),
+      ceo_claim_status: claimCode ? "pending" : "not_issued",
       hosting_mode: "shared",
     },
   });
@@ -310,7 +312,7 @@ export async function createPlatformOrganization(form: {
     success: true,
     organizationId: stagingOrg.id,
     remoteOrganizationId: remoteId,
-    claimCode,
+    claimCode: claimCode ?? undefined,
   };
 }
 
