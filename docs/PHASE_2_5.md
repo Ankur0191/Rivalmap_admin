@@ -50,13 +50,13 @@ Aspire remains active with a CEO assigned. lalaland remains in `pending_ceo_clai
 
 - Admin portal: [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app/organizations)
 - Repository: [Ankur0191/Rivalmap_admin](https://github.com/Ankur0191/Rivalmap_admin)
-- Latest verified production build at implementation time: commit `1b4e00f439629e5bf05382c871e35486a09b967e` (health-check failure handling and reconciliation controls included).
-- Build state: Vercel `READY`.
+- Phase 2 closure production deployment: commit `dda5ddb7c1b48dfd59ea545c641fa10378a5fb67`.
+- Build state: Vercel `READY`; the deployment includes the scheduled monitor route and cron configuration.
 
 ## Scheduled operations
 
 - A secured Vercel production cron endpoint is available at `/api/cron/lifestyle-monitor`.
-- Schedule: `30 2 * * *` (02:30 UTC; approximately 08:00–09:00 India Standard Time with Hobby plan hourly invocation precision).
+- Schedule: `30 2 * * *` (02:30 UTC target). On Hobby, invocation may occur within the 02:00–02:59 UTC hour, approximately 07:30–08:29 India Standard Time.
 - The current Vercel team is on Hobby, so the monitor runs once per day. Vercel documents Hobby function duration up to 60 seconds when configured; this route requests a 60-second maximum duration.
 - The route fails closed unless a Production-only sensitive `CRON_SECRET` is configured and the Authorization bearer header matches it using constant-time comparison.
 - Daily runs refresh per-organization health snapshots, the project-level reconciliation snapshot and `last_health_check_at`. Audit events are written when the overall finding signature or health state changes, preventing unchanged daily findings from flooding the audit log.
