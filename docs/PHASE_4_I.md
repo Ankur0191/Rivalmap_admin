@@ -73,10 +73,10 @@ The same live read-only check found 42 intelligence records in Aspire and zero i
 
 ## Verification checklist
 
-- [ ] GitHub Actions lint, TypeScript typecheck and production build pass for this branch.
-- [ ] Vercel preview deployment reaches READY.
-- [ ] Super Admin can load /intelligence and inspect the 11 configured pillars.
-- [ ] Search and every filter return the expected connected-workspace records.
-- [ ] Pagination and the record detail route work with the live Aspire records.
-- [ ] A non-Super Admin and an unauthenticated user cannot read intelligence through either route.
-- [ ] No write query or customer data mutation occurs during explorer usage.
+- [x] Vercel preview deployment for the final branch commit reached READY.
+- [x] Next.js production build compiled successfully and its TypeScript validation completed.
+- [x] The preview routes resolve through the existing unauthenticated redirect to the administrator sign-in page.
+- [ ] A GitHub Actions lint run was not available in the connector status response; run npm run lint in CI before production promotion.
+- [ ] Complete authenticated Super Admin browser acceptance for the 11 configured pillars, filters, pagination and a live Aspire record detail.
+- [ ] Verify a non-Super Admin cannot read intelligence through either route.
+- [ ] Confirm no write query or customer data mutation occurs during authenticated explorer usage.
