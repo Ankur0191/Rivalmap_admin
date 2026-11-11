@@ -106,7 +106,7 @@ export async function invitePlatformAdministrator(input: {
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://adminrivalmap.vercel.app";
-    const redirectTo = new URL("/auth/callback?next=%2Fmfa", baseUrl).toString();
+    const redirectTo = new URL("/auth/callback?next=%2Fsetup-account", baseUrl).toString();
     const { data: invite, error: inviteError } = await db.auth.admin.inviteUserByEmail(email, {
       redirectTo,
       data: { full_name: displayName, platform_admin_invitation: true },
