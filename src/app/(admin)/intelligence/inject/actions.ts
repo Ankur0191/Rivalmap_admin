@@ -74,6 +74,7 @@ type CommitResult =
   | { success: false; error: string };
 
 const MAX_ROWS = 500;
+const MAX_PAYLOAD_CHARACTERS = 2 * 1024 * 1024;
 const FIELD_LIMITS: Record<string, number> = {
   title: 500,
   summary: 12000,
@@ -234,6 +235,24 @@ function normalizeRecords(
     return {
       records: [],
       issues: [{ row: 0, field: "records", message: "Provide between 1 and 500 records." }],
+      previewRows: [],
+    };
+  }
+
+  let payloadLength = 0;
+  try {
+    payloadLength = JSON.stringify(rawRecords).length;
+  } catch {
+    return {
+      records: [],
+      issues: [{ row: 0, field: "records", message: "The import payload is not valid JSON data." }],
+      previewRows: [],
+    };
+  }
+  if (payloadLength > MAX_PAYLOAD_CHARACTERS) {
+    return {
+      records: [],
+      issues: [{ row: 0, field: "records", message: "The server-side import payload limit is 2 MB." }],
       previewRows: [],
     };
   }
@@ -404,30 +423,31 @@ export async function validateIntelligenceImport(input: {
     if ("error" in validation) return { success: false, error: validation.error };
 
     const { normalized, existingKeys } = validation;
-    const internalDuplicates = normalized.issues.some((issue) => issue.field === "duplicate");
+    const blockingIssues = normalized.issues.filter((issue) => issue.field !== "duplicate");
     const previewRows = normalized.previewRows.map((row) => ({
       ...row,
       duplicate: row.duplicate || existingKeys.has(row.recordKey),
     }));
     const duplicateRows = previewRows.filter((row) => row.duplicate).length;
+    const invalidRowNumbers = new Set(blockingIssues.filter((issue) => issue.row > 0).map((issue) => issue.row));
 
     return {
       success: true,
       organizationId: input.organizationId,
       pillarId: input.pillarId,
       totalRows: input.records.length,
-      validRows: normalized.issues.some((issue) => issue.row === 0)
+      validRows: blockingIssues.some((issue) => issue.row === 0)
         ? 0
-        : Math.max(0, normalized.records.length - new Set(normalized.issues.filter((issue) => issue.row > 0).map((issue) => issue.row)).size),
+        : Math.max(0, normalized.records.length - invalidRowNumbers.size),
       duplicateRows,
-      errors: normalized.issues,
+      errors: blockingIssues,
       warnings: duplicateRows ? [{
         row: 0,
         field: "duplicate",
         message: duplicateRows + " row(s) already exist or repeat within this batch. They will be skipped; existing records will not be updated.",
       }] : [],
       previewRows,
-      importable: normalized.issues.length === 0 && !internalDuplicates,
+      importable: blockingIssues.length === 0,
     };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "The import could not be validated." };
@@ -442,11 +462,8 @@ export async function commitIntelligenceImport(input: {
   try {
     const validation = await validateForActor(input.organizationId, input.pillarId, input.records);
     if ("error" in validation) return { success: false, error: validation.error };
-    if (validation.normalized.issues.length) {
+    if (validation.normalized.issues.some((issue) => issue.field !== "duplicate")) {
       return { success: false, error: "The import changed after preview. Fix all validation issues and run preview again." };
-    }
-    if (validation.normalized.issues.some((issue) => issue.field === "duplicate")) {
-      return { success: false, error: "The batch contains duplicate generated record keys. Remove repeated records and preview again." };
     }
 
     const options = validation.options;
