@@ -11,6 +11,7 @@ Phase 3 adds platform administrator lifecycle controls and a cross-workspace peo
 - Platform administrator directory sourced from the Control Plane's existing `platform_admins`, `platform_admin_roles` and `platform_admin_role_assignments` tables.
 - Server-side invitation flow using the Control Plane Supabase Auth admin API.
 - Invitations create a pending platform-admin record and role assignments; they do not receive platform access until they follow the email invitation, verify the account and activate the pending record through the Auth callback.
+- Invited administrators are routed through an initial password setup form (minimum 12 characters) before MFA enrollment.
 - Phase 3 assignment is restricted to the `platform_admin` and `super_admin` roles because only these roles currently have protected route policies. Other seeded roles remain reserved until their corresponding module permission guards are implemented.
 - Super Admin can update another administrator's roles and activate/suspend that administrator's sign-in.
 - The UI prevents administrators from changing their own status or role assignments and prevents removing/suspending the last active Super Admin.
@@ -52,6 +53,7 @@ Phase 3 adds platform administrator lifecycle controls and a cross-workspace peo
 - Set `NEXT_PUBLIC_SITE_URL` to the canonical admin origin if using a custom domain; the invite redirect defaults to `https://adminrivalmap.vercel.app`.
 - The Control Plane Supabase Auth email provider and allowed redirect URL list must permit `/auth/callback`. Invitation sending will return an actionable error if the provider/redirect is not configured.
 - The active Super Admin must enroll and verify a TOTP factor before accessing the admin console if no verified factor already exists.
+- Supabase Auth leaked-password protection is currently reported disabled by the project security advisor. Enable it in Auth password security settings before broad administrator onboarding; the app's 12-character minimum is an application-side baseline, not a substitute for compromised-password screening.
 - Inviting administrators sends real email invitations; do not use real customer or staff addresses for tests without approval.
 - User directory reads are paginated and use server-only Lifestyle credentials; never expose the service credential to the browser.
 
