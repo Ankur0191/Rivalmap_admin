@@ -32,15 +32,19 @@ All four customer workspaces had the seeded foundation counts:
 | Enabled intelligence pillars | 11 |
 | Workspace settings rows | 1 |
 
-One ownership/onboarding metadata discrepancy was detected:
+One ownership/onboarding metadata discrepancy was detected for CMATRIX during the initial comparison. The customer-side evidence was then reviewed before any platform metadata was changed:
 
-| Workspace | Control Plane | Lifestyle customer database |
-|---|---|---|
-| CMATRIX | Lifecycle `provisioning`; onboarding `pending_ceo_claim`; CEO claim `pending` | Onboarding `active`; CEO assigned |
+- Auth user email `ankur@cmatrix.com` is confirmed.
+- The CEO claim row is email-bound to `ankur@cmatrix.com`, has `claimed_at` set, `claimed_by` equal to the organization's `ceo_user_id`, and no revocation timestamp.
+- The same user has exactly one active organization membership, titled Chief Executive Officer.
+- The member's primary workspace role is `ceo`.
+- The customer audit log contains `workspace.ceo_claimed` for this organization, with the same claim email and timestamp.
 
-The customer database is currently the source showing the CEO assignment. The Control Plane metadata has not been changed automatically. Review the finding through **Organizations → Run reconciliation** and explicitly authorize any subsequent metadata synchronization.
+On 11 November 2026, after these checks passed, the Control Plane was synchronized to the verified customer state. CMATRIX now has lifecycle `active`, onboarding `active`, CEO claim `claimed`, and a connected customer-project mapping. The claim email and original claim timestamp are retained in metadata. The platform audit event `platform.organization.customer_claim_synced` records the action and its evidence source.
 
-Aspire is active with a CEO assigned. lalaland and Quintessentially remain in `pending_ceo_claim` with no CEO assigned. Quintessentially remains intentionally unclaimed.
+The synchronization changed only CMATRIX's Control Plane organization and connection metadata. It did not alter the customer Auth user, membership, CEO role, claim record, or any other tenant.
+
+Aspire remains active with a CEO assigned. lalaland remains in `pending_ceo_claim` with no CEO assigned. Quintessentially remains intentionally unclaimed.
 
 ## Production
 
