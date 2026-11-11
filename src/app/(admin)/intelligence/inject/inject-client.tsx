@@ -142,7 +142,7 @@ function PreviewPanel({ preview }: { preview: PreviewData }) {
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2,minmax(0,1fr))", md: "repeat(4,minmax(0,1fr))" }, gap: 1 }}>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Rows received</Typography>
-          <Typography variant="h5" fontWeight={800}>{result.totalRows}</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>{result.totalRows}</Typography>
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Valid rows</Typography>
@@ -154,7 +154,7 @@ function PreviewPanel({ preview }: { preview: PreviewData }) {
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Validation errors</Typography>
-          <Typography variant="h5" fontWeight={800} color={result.errors.length ? "error.main" : "success.main"}>{result.errors.length}</Typography>
+          <Typography variant="h5" color={result.errors.length ? "error.main" : "success.main"} sx={{ fontWeight: 800 }}>{result.errors.length}</Typography>
         </Paper>
       </Box>
 
@@ -166,7 +166,7 @@ function PreviewPanel({ preview }: { preview: PreviewData }) {
 
       {result.errors.length ? (
         <Alert severity="error">
-          <Typography fontWeight={750} sx={{ mb: 0.7 }}>Resolve these validation issues before importing:</Typography>
+          <Typography sx={{ fontWeight: 750, mb: 0.7 }}>Resolve these validation issues before importing:</Typography>
           <Stack component="ul" spacing={0.5} sx={{ my: 0, pl: 2.4 }}>
             {result.errors.slice(0, 30).map((issue, index) => (
               <li key={issue.row + ":" + issue.field + ":" + index}>
@@ -354,7 +354,7 @@ export function IntelligenceInjectionConsole({ options }: Props) {
         <CardContent sx={{ p: { xs: 2, md: 2.8 } }}>
           <Stack spacing={2}>
             <Box>
-              <Typography variant="h6" fontWeight={750}>Target workspace</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 750 }}>Target workspace</Typography>
               <Typography variant="body2" color="text.secondary">Only organisations connected to the Lifestyle project in the Control Plane can be selected.</Typography>
             </Box>
             <Box component="form" method="get" action="/intelligence/inject" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr) auto" }, gap: 1.5, alignItems: "center" }}>
@@ -386,7 +386,7 @@ export function IntelligenceInjectionConsole({ options }: Props) {
       <Card variant="outlined">
         <CardContent sx={{ p: { xs: 2, md: 2.8 } }}>
           <Stack spacing={2}>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
               <Button variant={mode === "manual" ? "contained" : "outlined"} onClick={() => switchMode("manual")} startIcon={<PlaylistAddRounded />}>Manual entry</Button>
               <Button variant={mode === "bulk" ? "contained" : "outlined"} onClick={() => switchMode("bulk")} startIcon={<FileUploadRounded />}>Bulk import</Button>
             </Stack>
@@ -394,8 +394,8 @@ export function IntelligenceInjectionConsole({ options }: Props) {
             {mode === "manual" ? (
               <Stack spacing={2}>
                 <Typography fontWeight={750}>New intelligence record</Typography>
-                <TextField label="Title" required value={manual.title} onChange={(event) => setManualField("title", event.target.value)} fullWidth inputProps={{ maxLength: 500 }} />
-                <TextField label="Summary / evidence note" value={manual.summary} onChange={(event) => setManualField("summary", event.target.value)} fullWidth multiline minRows={3} inputProps={{ maxLength: 12000 }} />
+                <TextField label="Title" required value={manual.title} onChange={(event) => setManualField("title", event.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 500 } }} />
+                <TextField label="Summary / evidence note" value={manual.summary} onChange={(event) => setManualField("summary", event.target.value)} fullWidth multiline minRows={3} slotProps={{ htmlInput: { maxLength: 12000 } }} />
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" }, gap: 1.5 }}>
                   <TextField label="Record type" value={manual.item_type} onChange={(event) => setManualField("item_type", event.target.value)} size="small" />
                   <TextField label="Category" value={manual.category} onChange={(event) => setManualField("category", event.target.value)} size="small" />
@@ -405,8 +405,8 @@ export function IntelligenceInjectionConsole({ options }: Props) {
                       {["info", "normal", "high", "critical"].map((item) => <MenuItem key={item} value={item}>{item.toUpperCase()}</MenuItem>)}
                     </Select>
                   </FormControl>
-                  <TextField label="Confidence (0–1)" value={manual.confidence} onChange={(event) => setManualField("confidence", event.target.value)} size="small" type="number" inputProps={{ min: 0, max: 1, step: 0.01 }} />
-                  <TextField label="Event date" value={manual.event_date} onChange={(event) => setManualField("event_date", event.target.value)} size="small" type="date" InputLabelProps={{ shrink: true }} />
+                  <TextField label="Confidence (0–1)" value={manual.confidence} onChange={(event) => setManualField("confidence", event.target.value)} size="small" type="number" slotProps={{ htmlInput: { min: 0, max: 1, step: 0.01 } }} />
+                  <TextField label="Event date" value={manual.event_date} onChange={(event) => setManualField("event_date", event.target.value)} size="small" type="date" slotProps={{ inputLabel: { shrink: true } }} />
                   <TextField label="Source publication time (include timezone)" value={manual.source_published_at} onChange={(event) => setManualField("source_published_at", event.target.value)} size="small" placeholder="2026-11-11T07:00:00Z" />
                   <FormControl size="small" fullWidth>
                     <InputLabel id="competitor-label">Competitor / entity</InputLabel>
@@ -431,7 +431,7 @@ export function IntelligenceInjectionConsole({ options }: Props) {
                 </Box>
                 {!manual.source_id ? (
                   <Box sx={{ p: 2, borderRadius: 2, bgcolor: "action.hover" }}>
-                    <Typography variant="subtitle2" fontWeight={750} sx={{ mb: 1.2 }}>New source details (optional)</Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 750, mb: 1.2 }}>New source details (optional)</Typography>
                     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2,minmax(0,1fr))" }, gap: 1.5 }}>
                       <TextField label="Source name" value={manual.source_name} onChange={(event) => setManualField("source_name", event.target.value)} size="small" />
                       <TextField label="Source URL" value={manual.source_url} onChange={(event) => setManualField("source_url", event.target.value)} size="small" placeholder="https://" />
@@ -457,12 +457,12 @@ export function IntelligenceInjectionConsole({ options }: Props) {
             ) : (
               <Stack spacing={2}>
                 <Box>
-                  <Typography fontWeight={750}>JSON / CSV bulk import</Typography>
+                  <Typography sx={{ fontWeight: 750 }}>JSON / CSV bulk import</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                     Paste records below or upload a .json or .csv file (maximum 2 MB). Batch size is capped at 500 records.
                   </Typography>
                 </Box>
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <Button variant="outlined" startIcon={<CloudUploadRounded />} onClick={() => fileRef.current?.click()}>Choose file</Button>
                   <input
                     ref={fileRef}
@@ -509,9 +509,9 @@ export function IntelligenceInjectionConsole({ options }: Props) {
 
       <Card variant="outlined">
         <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }} justifyContent="space-between">
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
             <Box>
-              <Typography fontWeight={750}>Validate → Preview → Import</Typography>
+              <Typography sx={{ fontWeight: 750 }}>Validate → Preview → Import</Typography>
               <Typography variant="caption" color="text.secondary">Validation is read-only. Customer records are only written after the explicit Import action.</Typography>
             </Box>
             <Stack direction="row" spacing={1}>
