@@ -2,11 +2,6 @@ import { NextResponse } from "next/server";
 import { activatePendingPlatformAdmin } from "@/lib/auth/activate-pending-platform-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-function safeNextPath(value: string | null): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
-  return value;
-}
-
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
