@@ -15,6 +15,8 @@ export type OrganizationConnection = {
   status: string;
   lastVerifiedAt: string | null;
   metadata: Record<string, unknown>;
+  projectMetadata: Record<string, unknown>;
+  projectLastHealthCheckAt: string | null;
 };
 
 export type OrganizationDirectoryItem = {
@@ -59,7 +61,7 @@ export async function getOrganizationDirectory(): Promise<OrganizationDirectoryI
   const { data: projects, error: projectsError } = projectIds.length
     ? await db
         .from("platform_projects")
-        .select("id,code,display_name,project_ref")
+        .select("id,code,display_name,project_ref,metadata,last_health_check_at")
         .in("id", projectIds)
     : { data: [], error: null };
 
@@ -85,6 +87,8 @@ export async function getOrganizationDirectory(): Promise<OrganizationDirectoryI
       status: link.connection_status,
       lastVerifiedAt: link.last_verified_at,
       metadata: (link.metadata ?? {}) as Record<string, unknown>,
+      projectMetadata: (project.metadata ?? {}) as Record<string, unknown>,
+      projectLastHealthCheckAt: project.last_health_check_at,
     };
     const current = linksByOrganization.get(link.platform_organization_id) ?? [];
     current.push(connection);
