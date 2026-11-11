@@ -19,12 +19,18 @@
 
 ## Verified customer workspace state
 
-| Organization | Customer workspace ID | Lifecycle | CEO state | Claim expiry |
-|---|---|---|---|---|
-| Aspire | `a16128cf-ec00-41b6-a3cb-d6c1600ea356` | Active | Claimed | — |
-| Quintessentially | `2daff446-e689-42c0-8450-0fbc18dff271` | Provisioned | Awaiting CEO claim | 10 December 2026 |
+| Organization | Customer workspace ID | Workspace onboarding | CEO state |
+|---|---|---|---|
+| Aspire | `a16128cf-ec00-41b6-a3cb-d6c1600ea356` | Active | Claimed |
+| CMATRIX | `31872613-0b11-4604-8306-38de562a25b6` | Active | Claimed |
+| lalaland | `870373e0-ff7f-4941-892c-a38cfb8c7a6f` | Pending CEO claim | Awaiting CEO |
+| Quintessentially | `2daff446-e689-42c0-8450-0fbc18dff271` | Pending CEO claim | Awaiting CEO |
 
-Quintessentially has `created_by = NULL`, `ceo_user_id = NULL`, and no organization members. Its existing claim record predates email binding and currently has `claim_email = NULL`. It should be rotated from the Super Admin dashboard after the authorized CEO work email is known. No claim has been redeemed and no CEO has been assigned.
+CMATRIX's customer-side CEO claim was verified and its Control Plane metadata synchronized on 11 November 2026. The verified claim email is retained in the Control Plane metadata and the synchronization is recorded in the platform audit log.
+
+Quintessentially has `created_by = NULL`, `ceo_user_id = NULL`, and no organization members. Its existing claim record predates email binding and currently has `claim_email = NULL`. Do not rotate or bind the claim until the authorized CEO work email is provided. No CEO identity has been inferred or assigned.
+
+lalaland also remains pending a CEO claim. Neither pending workspace is changed by scheduled health monitoring.
 
 The Super Admin account is not a member or CEO of any customer workspace.
 
