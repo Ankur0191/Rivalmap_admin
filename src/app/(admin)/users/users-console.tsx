@@ -374,7 +374,7 @@ function ExecutivesDirectory({
           </TableContainer>
         </CardContent>
       </Card>
-      <Alert severity="info">This view derives executive seats from each customer's own executive-role catalog. Vacant positions are displayed as unassigned seats, not as fabricated people. A CEO position awaiting a claim remains unassigned until the authorized CEO completes the customer-side claim flow.</Alert>
+      <Alert severity="info">This view derives executive seats from each customer&apos;s own executive-role catalog. Vacant positions are displayed as unassigned seats, not as fabricated people. A CEO position awaiting a claim remains unassigned until the authorized CEO completes the customer-side claim flow.</Alert>
     </Stack>
   );
 }
