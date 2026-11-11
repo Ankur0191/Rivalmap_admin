@@ -42,7 +42,7 @@ export default function SetupPage() {
               <li>
                 In Vercel → Project Settings → Environment Variables, set
                 <code> SUPABASE_SECRET_KEY </code>
-                using the Control Plane project's secret API key. Keep it
+                using the Control Plane project&apos;s secret API key. Keep it
                 server-only; never use a <code>NEXT_PUBLIC_</code> prefix.
               </li>
               <li>

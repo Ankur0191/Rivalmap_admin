@@ -182,7 +182,7 @@ export function OrganizationProvisioningForm({ adapterReady }: Props) {
               </Stack>
               {error && <Alert severity="error">{error}</Alert>}
               <Alert severity="info">
-                Shared workspace provisioning creates the company's own workspace ID, default roles, permission rules, pillar configuration and role preferences. It does not create an Auth account or assign a CEO.
+                Shared workspace provisioning creates the company&apos;s own workspace ID, default roles, permission rules, pillar configuration and role preferences. It does not create an Auth account or assign a CEO.
               </Alert>
               <Button type="submit" variant="contained" disabled={!adapterReady || busy || name.trim().length < 2 || !slug}>
                 {busy ? <><CircularProgress size={17} sx={{ mr: 1, color: "inherit" }} /> Provisioning…</> : "Create pre-provisioned workspace"}
