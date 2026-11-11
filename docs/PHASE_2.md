@@ -42,13 +42,20 @@ The Super Admin account is not a member or CEO of any customer workspace.
 - Lifestyle migrations: `20261110182000_phase2_platform_workspace_provisioning_and_email_bound_claims.sql` and `20261110190000_phase2_optional_ceo_claim_at_workspace_provisioning.sql`.
 - Source changes are in the `Rivalmap_admin` and `lifestyle_rivalmap` repositories.
 
-## Remaining Phase 2 work
+## Phase 2 completion status — 11 November 2026
 
-1. Run one authenticated dashboard-to-customer-project smoke test from `/organizations/new`: provision a temporary workspace with no CEO email, open its Manage page, issue a claim, then revoke it. Database-level rollback tests have already verified role seeding, wrong-email rejection, unverified-email rejection, claim rotation, successful CEO membership/role assignment, single-use behavior and revocation. No test users, tenants or claims remain.
-2. After the dashboard-to-database connection is confirmed, archive/remove the temporary workspace according to the customer-data retention policy. Do not use Aspire or Quintessentially for this test.
-3. Bind and rotate Quintessentially's pending claim to its authorized CEO email from the Super Admin page when that address is confirmed. This remains intentionally pending; no CEO identity was inferred or assigned.
-4. On-demand connection health checks and cross-registry drift reconciliation are delivered in [Phase 2.5](./PHASE_2_5.md). Scheduled recurring checks and any approved metadata repair remain follow-up work.
-5. Implement dedicated-project provisioning as a separate, explicitly approved action. Shared workspace creation never silently implies a dedicated database.
+The dashboard-to-customer-project workflow has been reviewed by the operator, who confirmed the Organizations dashboard and health/reconciliation controls work as expected.
+
+- No temporary test tenant was left behind. The automated database integration tests ran inside rollback-only transactions and verified zero leftover test organizations, Auth users and claim rows. No real customer workspace was deleted or archived.
+- Cross-project workspace reconciliation and on-demand health checks are implemented and deployed.
+- A secured daily production monitor is configured at `/api/cron/lifestyle-monitor`, scheduled for `30 2 * * *` (02:30 UTC; approximately 08:00–09:00 IST on the current Vercel Hobby plan). It checks each mapped Lifestyle workspace, validates seeded workspace foundation, compares the complete customer registry with Control Plane mappings, persists project and per-connection health state, and writes an audit event when the finding state changes.
+- The cron endpoint requires a timing-safe `Authorization: Bearer <CRON_SECRET>` comparison. `CRON_SECRET` is a sensitive, Production-only Vercel environment variable; Control Plane and Lifestyle service credentials remain separate server-only secrets.
+- The Organizations directory displays the most recent scheduled monitor state, timestamp and finding counts. The Audit page contains state-change events. External email or Slack delivery is not configured; no external alert destination was supplied.
+- The CMATRIX CEO-claim discrepancy was resolved after verification of its confirmed Auth email, claimed email-bound provisioning record, active membership, primary `ceo` role and customer-side `workspace.ceo_claimed` audit entry. Only its Control Plane mirror fields were synchronized and the operation was audited.
+- Quintessentially remains pre-provisioned and intentionally unclaimed. Its existing pending claim is not bound to an authorized CEO email. It must not be rotated or assigned until the authorized CEO work email is supplied and verified. No identity was inferred.
+- Dedicated-database provisioning remains a separate hosting/provisioning feature, not part of shared-workspace Phase 2. It requires its own approved scope, isolation design, migration plan and explicit provisioning action; shared provisioning never silently creates or upgrades to a dedicated database.
+
+**Phase 2 core implementation is complete.** The only customer-specific onboarding action intentionally awaiting outside information is Quintessentially's authorized CEO email. Dedicated-project hosting remains a separate future scope, not an incomplete shared-workspace Phase 2 task.
 
 ## Security boundaries
 
