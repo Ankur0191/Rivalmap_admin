@@ -150,7 +150,7 @@ function PreviewPanel({ preview }: { preview: PreviewData }) {
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Existing / duplicate</Typography>
-          <Typography variant="h5" fontWeight={800}>{result.duplicateRows}</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>{result.duplicateRows}</Typography>
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Validation errors</Typography>
