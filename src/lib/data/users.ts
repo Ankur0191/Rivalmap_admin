@@ -147,7 +147,7 @@ async function getPlatformAdministrators(): Promise<{ admins: PlatformAdminView[
   return { admins, roles: (roleResult.data ?? []) as RoleOption[] };
 }
 
-function metadataName(user: User | undefined, email: string): string {
+function metadataName(user: User | null | undefined, email: string): string {
   const metadata = user?.user_metadata ?? {};
   const value = [metadata.full_name, metadata.name, metadata.display_name]
     .find((candidate) => typeof candidate === "string" && candidate.trim());
@@ -216,7 +216,7 @@ async function getLifestyleCustomerDirectory(): Promise<{ users: CustomerDirecto
     assignmentsByMember.set(assignment.member_id, current);
   }
 
-  const users = members.map((member) => {
+  const users: CustomerDirectoryUser[] = members.map((member) => {
     const organization = organizationById.get(member.organization_id);
     const authUser = authById.get(member.user_id);
     const email = authUser?.email ?? "";
