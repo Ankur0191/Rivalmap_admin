@@ -146,7 +146,7 @@ function PreviewPanel({ preview }: { preview: PreviewData }) {
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Valid rows</Typography>
-          <Typography variant="h5" fontWeight={800}>{result.validRows}</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800 }}>{result.validRows}</Typography>
         </Paper>
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Typography variant="caption" color="text.secondary">Existing / duplicate</Typography>
@@ -393,7 +393,7 @@ export function IntelligenceInjectionConsole({ options }: Props) {
             <Divider />
             {mode === "manual" ? (
               <Stack spacing={2}>
-                <Typography fontWeight={750}>New intelligence record</Typography>
+                <Typography sx={{ fontWeight: 750 }}>New intelligence record</Typography>
                 <TextField label="Title" required value={manual.title} onChange={(event) => setManualField("title", event.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 500 } }} />
                 <TextField label="Summary / evidence note" value={manual.summary} onChange={(event) => setManualField("summary", event.target.value)} fullWidth multiline minRows={3} slotProps={{ htmlInput: { maxLength: 12000 } }} />
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" }, gap: 1.5 }}>
