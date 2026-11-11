@@ -11,10 +11,10 @@ Implementation is on the unmerged `phase-4-suite` branch. The production Admin p
 - Workspace selection limited to customer organisations whose Lifestyle project connection is marked `connected` in the Control Plane.
 - Pillar choices are limited to active pillars enabled for the selected customer workspace.
 - Competitor and existing-source references are resolved only within the selected customer organisation.
-- Bulk upload accepts JSON arrays, JSON objects with a `records` array, and CSV with a header row. File uploads are capped at 2 MB; a batch is capped at 500 records.
+- Bulk upload accepts JSON arrays, JSON objects with a `records` array, and CSV with a header row. File uploads and server-side import payloads are capped at 2 MB; a batch is capped at 500 records.
 - Server-side validation covers required title, field lengths, severity, record type, confidence, dates, source URL/type/trust, workspace-scoped competitor/source IDs and metadata size.
 - Generated idempotency keys are computed server-side from normalized title, type, category, event date and source identity. Clients cannot choose a record key.
-- Validation and duplicate preview do not write data. The user must explicitly choose Import after preview.
+- Validation and duplicate preview do not write data. The user must explicitly choose Import after preview. Duplicate keys are surfaced as skip warnings, not silent updates.
 - Existing record keys are counted and skipped; no existing intelligence item is updated.
 - Imported records are always `unverified`. The import interface does not expose an editorial verification control.
 - New sources created by this route start with monitoring disabled. Existing sources can be linked without creating a duplicate source.
