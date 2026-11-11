@@ -6,10 +6,8 @@ import { UsersConsole } from "./users-console";
 export const metadata: Metadata = { title: "Users & Executives" };
 
 export default async function UsersPage() {
-  const [actor, data] = await Promise.all([
-    requirePlatformAdmin(),
-    getUsersConsoleData(),
-  ]);
+  const actor = await requirePlatformAdmin();
+  const data = await getUsersConsoleData();
 
   return <UsersConsole data={data} isSuperAdmin={actor.roles.includes("super_admin")} currentUserId={actor.userId} />;
 }
