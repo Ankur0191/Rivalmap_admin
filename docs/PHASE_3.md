@@ -57,19 +57,40 @@ Phase 3 adds platform administrator lifecycle controls and a cross-workspace peo
 - Inviting administrators sends real email invitations; do not use real customer or staff addresses for tests without approval.
 - User directory reads are paginated and use server-only Lifestyle credentials; never expose the service credential to the browser.
 
-## Verification checklist
+## Verification and production release — 11 November 2026
 
-- [ ] Build/typecheck/lint on the Phase 3 branch.
-- [ ] Preview deployment reaches READY.
-- [ ] Existing Super Admin can sign in and complete TOTP enrollment/challenge.
-- [ ] Invite a deliberately approved test administrator and verify that access remains pending until the email claim is redeemed.
-- [ ] Confirm an unverified or non-admin Auth user cannot enter the admin console.
-- [ ] Confirm server actions reject callers without the Super Admin role or a current AAL2 session.
-- [ ] Confirm the last active Super Admin cannot be suspended or stripped of the Super Admin role.
-- [ ] Confirm customer user and executive directory entries match Lifestyle memberships and role assignments.
-- [ ] Confirm no customer identity is written into Control Plane Auth or tables.
-- [ ] Confirm all administrator mutations have matching audit entries.
+### Automated verification completed
+
+- [x] GitHub CI passed lint, TypeScript typecheck and production build on the merged Phase 3 change.
+- [x] Vercel preview deployment reached READY.
+- [x] Vercel production deployment reached READY and is aliased to [adminrivalmap.vercel.app](https://adminrivalmap.vercel.app).
+- [x] The Next.js production route table contains `/users`, `/mfa`, `/auth/callback` and `/setup-account`.
+- [x] No Control Plane or Lifestyle schema migration was needed.
+- [x] No real invitation was sent during implementation, and no customer user, membership, organization, role or CEO claim was changed.
+- [x] The customer directory query path is called only after the platform-admin route guard succeeds.
+- [x] Administrator mutations are designed to emit Control Plane audit events; the last active Super Admin cannot be suspended or stripped of that role by the server action.
+
+### Live acceptance still required
+
+- [ ] The active Super Admin must enroll and verify a TOTP factor in the production portal. On 11 November 2026, the existing `admin@rivalmap.ai` account had `mfa_required = true` and zero verified factors. Its next dashboard access will redirect to `/mfa` until enrollment is completed.
+- [ ] Send one invitation to an explicitly approved test administrator email, confirm the real email/redirect configuration, set the initial password, complete MFA and verify that the account remains pending until the verified invitation callback.
+- [ ] Confirm the rendered customer and executive directory with an authenticated Super Admin browser session against the live Lifestyle workspace.
+- [ ] Confirm role/status mutations and their audit rows through an approved test administrator, not a real customer executive.
+- [ ] Enable Supabase Auth leaked-password protection in the Control Plane project's Auth password security settings before broad administrator onboarding.
+
+## Scope boundaries and known follow-ups
+
+- The customer directory currently reads the connected **Lifestyle** customer project. Other Rivalmap product projects need their own schema-specific read adapters before their users can appear in this directory.
+- Customer users and executives are read-only in the Control Plane. Customer invitations, suspensions, role changes and permission changes remain tenant-scoped operations within the customer's own workspace.
+- Platform role assignment is restricted to `platform_admin` and `super_admin`. The other seeded roles are reserved until the respective Phase 4–6 modules have route-level permission policies.
+- There is no device/session inventory or targeted per-session revocation UI in this release. Suspending a platform administrator updates the Auth ban and the Control Plane status; protected application requests then reject that account. Session/device administration remains follow-up scope.
+- Invite delivery requires the Control Plane Supabase Auth email provider and allowed redirect URL to permit `https://adminrivalmap.vercel.app/auth/callback`. The action does not silently create an active administrator if email delivery or record creation fails.
+- Supabase Auth leaked-password protection is reported disabled by the project security advisor. The app's 12-character password minimum is not a substitute for compromised-password screening.
+- No customer records or memberships were modified by this Phase 3 implementation.
 
 ## Deployment status
 
-Implementation is on branch `phase-3/users-executives-management`. No customer records or memberships were changed while implementing this phase. Production promotion is pending build verification and review of the preview deployment.
+- GitHub PR: [#1 — Phase 3: Users & Executives Management](https://github.com/Ankur0191/Rivalmap_admin/pull/1) — merged.
+- Production deployment: `dpl_kYdya2cGB7SPuKVdEasMzCJgvbh4` — Vercel `READY`, production alias `adminrivalmap.vercel.app`.
+- Automated CI: lint, typecheck and build passed.
+- The engineering implementation is deployed. Live MFA enrollment, approved invitation acceptance and authenticated browser acceptance remain operational verification tasks, not unimplemented database or UI features.
