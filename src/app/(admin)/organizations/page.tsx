@@ -53,6 +53,14 @@ export default async function OrganizationsPage() {
   const connectedCount = organizations.filter((item) =>
     item.connections.some((connection) => connection.status === "connected")
   ).length;
+  const lifestyleConnection = organizations.flatMap((item) => item.connections)
+    .find((connection) => connection.projectCode === "lifestyle_rivalmap");
+  const scheduledMonitor = (lifestyleConnection?.projectMetadata.scheduled_workspace_monitor ?? null) as {
+    status?: string;
+    checked_at?: string;
+    issue_count?: number;
+    counts?: { healthChecksHealthy?: number; healthChecksDegraded?: number };
+  } | null;
 
   return (
     <Stack spacing={3}>
@@ -105,6 +113,19 @@ export default async function OrganizationsPage() {
 
       <Alert severity="info">
         Customer workspaces remain in their own project database. This directory mirrors their canonical identity and connection state; CEO claim and membership are completed inside the customer workspace.
+      </Alert>
+
+      <Alert severity={scheduledMonitor?.status === "healthy" ? "success" : scheduledMonitor?.status === "degraded" ? "warning" : "info"}>
+        <Stack spacing={0.4}>
+          <Typography variant="body2" sx={{ fontWeight: 750 }}>
+            Daily workspace monitor: {scheduledMonitor?.status ? pretty(scheduledMonitor.status) : "Scheduled — awaiting first run"}
+          </Typography>
+          <Typography variant="body2">
+            {scheduledMonitor?.checked_at
+              ? "Last run " + new Date(scheduledMonitor.checked_at).toLocaleString("en-IN") + " · " + (scheduledMonitor.counts?.healthChecksHealthy ?? 0) + " healthy · " + (scheduledMonitor.counts?.healthChecksDegraded ?? 0) + " degraded · " + (scheduledMonitor.issue_count ?? 0) + " findings"
+              : "The monitor runs daily at approximately 08:00 India time and records state changes in the audit log."}
+          </Typography>
+        </Stack>
       </Alert>
 
       <OrganizationReconciliationControls adapterReady={hasLifestyleAdminConfiguration()} />
