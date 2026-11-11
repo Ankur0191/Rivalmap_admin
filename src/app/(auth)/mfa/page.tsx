@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { MfaClient } from "./mfa-client";
 
 export const metadata: Metadata = { title: "Secure administrator verification" };
+export const dynamic = "force-dynamic";
 
 export default async function MfaPage() {
   const auth = await createSupabaseServerClient();
