@@ -53,11 +53,23 @@ Aspire remains active with a CEO assigned. lalaland remains in `pending_ceo_clai
 - Latest verified production build at implementation time: commit `1b4e00f439629e5bf05382c871e35486a09b967e` (health-check failure handling and reconciliation controls included).
 - Build state: Vercel `READY`.
 
-## Verification and remaining work
+## Scheduled operations
 
-- Verified the customer and Control Plane schemas directly using read-only SQL.
-- Verified all four workspace foundation counts and compared the four Control Plane mappings with the four remote customer organization IDs.
-- The protected Organizations route returns the expected sign-in redirect when fetched without an authenticated Super Admin session.
-- The live server actions have not yet been exercised from an authenticated browser session. The final operator smoke test is to open the Organizations page, run platform reconciliation, and run the per-organization health check for CMATRIX, Aspire, lalaland and Quintessentially.
-- Scheduled recurring reconciliation is not enabled yet. It needs a bounded schedule, a server-only cron secret and operational decisions for alerting/escalation.
-- Automatic repair is intentionally not enabled. Any future sync action should be explicit, one-way from verified customer state to Control Plane metadata, separately audited and restricted to known-safe fields.
+- A secured Vercel production cron endpoint is available at `/api/cron/lifestyle-monitor`.
+- Schedule: `30 2 * * *` (02:30 UTC; approximately 08:00–09:00 India Standard Time with Hobby plan hourly invocation precision).
+- The current Vercel team is on Hobby, so the monitor runs once per day. Vercel documents Hobby function duration up to 60 seconds when configured; this route requests a 60-second maximum duration.
+- The route fails closed unless a Production-only sensitive `CRON_SECRET` is configured and the Authorization bearer header matches it using constant-time comparison.
+- Daily runs refresh per-organization health snapshots, the project-level reconciliation snapshot and `last_health_check_at`. Audit events are written when the overall finding signature or health state changes, preventing unchanged daily findings from flooding the audit log.
+- Current alert delivery is the platform Audit log and the Organizations-page monitor summary. Email/Slack escalation is not configured because no approved destination/provider credentials are available.
+- A production deployment containing `vercel.json`, the cron route and `CRON_SECRET` is required before Vercel registers the scheduled job. The first scheduled invocation is not synchronous with deployment; inspect the monitor panel and audit log after its first scheduled window.
+
+## Verification and remaining boundaries
+
+- The operator has confirmed the Super Admin Organizations dashboard and its on-demand health/reconciliation controls are working.
+- Direct read-only cross-project checks verified the four current mapped workspaces (Aspire, CMATRIX, lalaland and Quintessentially), their remote IDs and slugs, and the 11-role / 214-permission / 20-delegation / 11-pillar / 1-settings foundation.
+- CMATRIX's verified customer CEO claim was synchronized to the Control Plane and rechecked afterward. Its audit event is `platform.organization.customer_claim_synced`.
+- The production scheduled endpoint is configured and protected. Its first scheduled production execution remains the operational confirmation for cron delivery; no claim is made that a scheduled run has already occurred.
+- No automatic tenant creation, deletion, claim assignment or customer-data repair is performed by the monitor.
+- Quintessentially's claim cannot be bound/rotated until the authorized CEO work email is known. This is intentionally pending and requires that email; no CEO identity is inferred or assigned.
+- Dedicated-project provisioning is outside this shared-project Phase 2.5 scope and requires a separate approval.
+
