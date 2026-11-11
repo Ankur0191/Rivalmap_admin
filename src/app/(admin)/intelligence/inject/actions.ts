@@ -263,10 +263,12 @@ function normalizeRecords(
       issues.push({ row: rowNumber, field: "severity", message: "Choose info, normal, high or critical." });
     }
 
+    if (itemType.length > 80) issues.push({ row: rowNumber, field: "item_type", message: "Record type must be 80 characters or fewer." });
+
     let confidence: number | null = null;
-    const confidenceRaw = raw.confidence;
-    if (confidenceRaw !== undefined && confidenceRaw !== null && confidenceRaw !== "") {
-      confidence = typeof confidenceRaw === "number" ? confidenceRaw : Number(textValue(confidenceRaw));
+    const confidenceText = textValue(raw.confidence);
+    if (confidenceText) {
+      confidence = Number(confidenceText);
       if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
         issues.push({ row: rowNumber, field: "confidence", message: "Confidence must be a number between 0 and 1." });
         confidence = null;
@@ -412,7 +414,9 @@ export async function validateIntelligenceImport(input: {
       organizationId: input.organizationId,
       pillarId: input.pillarId,
       totalRows: input.records.length,
-      validRows: normalized.issues.length ? 0 : normalized.records.length,
+      validRows: normalized.issues.some((issue) => issue.row === 0)
+        ? 0
+        : Math.max(0, normalized.records.length - new Set(normalized.issues.filter((issue) => issue.row > 0).map((issue) => issue.row)).size),
       duplicateRows,
       errors: normalized.issues,
       warnings: duplicateRows ? [{
