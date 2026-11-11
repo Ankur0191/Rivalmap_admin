@@ -19,21 +19,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ModulePage({ params }: Props) {
   const { section } = await params;
-  const module = modules[section];
-  if (!module) notFound();
+  const entry = modules[section];
+  if (!entry) notFound();
 
   return (
     <Stack spacing={2.5}>
       <div>
         <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>
-          {module.eyebrow}
+          {entry.eyebrow}
         </Typography>
-        <Typography variant="h4">{module.title}</Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.7 }}>{module.description}</Typography>
+        <Typography variant="h4">{entry.title}</Typography>
+        <Typography color="text.secondary" sx={{ mt: 0.7 }}>{entry.description}</Typography>
       </div>
       <Card>
         <CardContent sx={{ p: 3 }}>
-          <Typography sx={{ fontWeight: 750 }}>{module.title} is scheduled for {module.phase}.</Typography>
+          <Typography sx={{ fontWeight: 750 }}>{entry.title} is scheduled for {entry.phase}.</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.7 }}>
             This navigation destination is reserved in the platform shell. The feature will be enabled when its project adapters, authorization rules and acceptance tests are implemented.
           </Typography>
