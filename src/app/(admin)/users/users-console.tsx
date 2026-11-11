@@ -45,7 +45,7 @@ type Props = {
 };
 
 const statusColor = (status: string): "success" | "warning" | "error" | "default" => {
-  if (status === "active") return "success";
+  if (status === "active" || status === "filled") return "success";
   if (status === "pending" || status === "unverified" || status === "awaiting_claim") return "warning";
   if (status === "suspended" || status === "banned" || status === "identity_missing") return "error";
   return "default";
