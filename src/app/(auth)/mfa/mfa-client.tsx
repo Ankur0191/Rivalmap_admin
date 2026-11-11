@@ -11,7 +11,7 @@ type Props = {
   factorId: string | null;
 };
 
-export function MfaClient({ mode, factorId, pendingFactorId }: Props) {
+export function MfaClient({ mode, factorId }: Props) {
   const router = useRouter();
   const [client] = useState(() => createSupabaseBrowserClient());
   const [activeFactorId, setActiveFactorId] = useState(factorId);
