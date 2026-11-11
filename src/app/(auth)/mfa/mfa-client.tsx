@@ -9,7 +9,6 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 type Props = {
   mode: "enroll" | "challenge";
   factorId: string | null;
-  pendingFactorId: string | null;
 };
 
 export function MfaClient({ mode, factorId, pendingFactorId }: Props) {
@@ -28,11 +27,6 @@ export function MfaClient({ mode, factorId, pendingFactorId }: Props) {
     setError(null);
 
     try {
-      if (pendingFactorId) {
-        const { error: removeError } = await client.auth.mfa.unenroll({ factorId: pendingFactorId });
-        if (removeError) throw removeError;
-      }
-
       const { data, error: enrollError } = await client.auth.mfa.enroll({
         factorType: "totp",
         friendlyName: "Rivalmap Super Admin",
@@ -136,7 +130,7 @@ export function MfaClient({ mode, factorId, pendingFactorId }: Props) {
               label="Authenticator code"
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              inputProps={{ inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6 }}
+              slotProps={{ htmlInput: { inputMode: "numeric", autoComplete: "one-time-code", maxLength: 6 } }}
               placeholder="000000"
               fullWidth
               required
