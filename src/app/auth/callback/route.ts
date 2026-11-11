@@ -10,7 +10,7 @@ function safeNextPath(value: string | null): string {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const nextPath = safeNextPath(url.searchParams.get("next"));
+  const nextPath = safeNextPath(url.searchParams.get("next") || "/setup-account");
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=invite-link-invalid", url.origin));
