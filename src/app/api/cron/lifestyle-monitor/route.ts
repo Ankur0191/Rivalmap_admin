@@ -134,7 +134,6 @@ export async function GET(request: Request) {
     const connections = connectionRows ?? [];
     const [remoteOrganizations] = await Promise.all([readRemoteOrganizations(lifestyle)]);
     const remoteById = new Map(remoteOrganizations.map((row) => [row.id, row]));
-    const organizationById = new Map(organizations.map((row) => [row.id, row]));
     const connectionsByOrganization = new Map<string, typeof connections>();
 
     for (const connection of connections) {
@@ -157,7 +156,6 @@ export async function GET(request: Request) {
     let mappedConnections = 0;
     let healthChecksHealthy = 0;
     let healthChecksDegraded = 0;
-    let healthChecksUnreachable = 0;
     let healthChecksMissing = 0;
 
     for (const organization of lifestyleOrganizations) {
@@ -219,23 +217,31 @@ export async function GET(request: Request) {
       }
 
       addCheck(checks, driftItems, "database_connection", "Customer database connection", "pass", "The Lifestyle customer project responded.");
+      const nameMatches = remote.name.trim().toLowerCase() === organization.canonical_name.trim().toLowerCase();
+      if (!nameMatches) {
+        addIssue("name_mismatch", "warning", organization.canonical_name, "The customer workspace name differs from the canonical organization name (" + remote.name + ").");
+      }
       addCheck(
         checks,
         driftItems,
         "organization_name",
         "Organization name",
-        remote.name.trim().toLowerCase() === organization.canonical_name.trim().toLowerCase() ? "pass" : "fail",
-        remote.name.trim().toLowerCase() === organization.canonical_name.trim().toLowerCase()
+        nameMatches ? "pass" : "fail",
+        nameMatches
           ? "The Control Plane and customer workspace names match."
           : "The canonical organization name differs from the customer workspace name.",
       );
+      const slugMatches = remote.slug === organization.canonical_slug && remote.slug === connection.remote_slug;
+      if (!slugMatches) {
+        addIssue("slug_mismatch", "error", organization.canonical_name, "Canonical, connection and customer workspace slugs do not all match.");
+      }
       addCheck(
         checks,
         driftItems,
         "organization_slug",
         "Workspace slug",
-        remote.slug === organization.canonical_slug && remote.slug === connection.remote_slug ? "pass" : "fail",
-        remote.slug === organization.canonical_slug && remote.slug === connection.remote_slug
+        slugMatches ? "pass" : "fail",
+        slugMatches
           ? "Canonical, connection and customer workspace slugs match."
           : "Canonical, connection and customer workspace slugs do not all match.",
       );
@@ -284,6 +290,9 @@ export async function GET(request: Request) {
         : claimStatus === "pending" || claimStatus === "not_issued"
           ? !ceoAssigned
           : true;
+      if (!claimMatches) {
+        addIssue("ceo_claim_mismatch", "error", organization.canonical_name, "CEO assignment in the customer workspace conflicts with the Control Plane claim state.");
+      }
       addCheck(
         checks,
         driftItems,
@@ -396,7 +405,6 @@ export async function GET(request: Request) {
       duplicateMappings: issues.filter((item) => item.key === "multiple_connections" || item.key === "duplicate_remote_mapping").length,
       healthChecksHealthy,
       healthChecksDegraded,
-      healthChecksUnreachable,
       healthChecksMissing,
     };
 
