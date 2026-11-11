@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { setInitialPassword } from "./actions";
 
 export const metadata: Metadata = { title: "Set administrator password" };
+export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
