@@ -71,10 +71,23 @@ export type CustomerDirectoryUser = {
   authStatus: "active" | "unverified" | "banned" | "identity_missing";
 };
 
+export type ExecutivePositionView = {
+  organizationId: string;
+  organization: string;
+  roleCode: string;
+  roleName: string;
+  hierarchyLevel: number;
+  status: "filled" | "pending" | "vacant" | "awaiting_claim";
+  assignedName: string | null;
+  assignedEmail: string | null;
+  membershipId: string | null;
+};
+
 export type UsersConsoleData = {
   admins: PlatformAdminView[];
   platformRoles: RoleOption[];
   customerUsers: CustomerDirectoryUser[];
+  executivePositions: ExecutivePositionView[];
   customerDirectoryConfigured: boolean;
   customerDirectoryError: string | null;
 };
@@ -145,11 +158,11 @@ function metadataName(user: User | undefined, email: string): string {
   return [first, last].filter(Boolean).join(" ") || email.split("@")[0] || "Customer user";
 }
 
-async function getLifestyleCustomerDirectory(): Promise<CustomerDirectoryUser[]> {
+async function getLifestyleCustomerDirectory(): Promise<{ users: CustomerDirectoryUser[]; executivePositions: ExecutivePositionView[] }> {
   const client = createLifestyleAdminClient();
 
   const [orgResult, roleResult] = await Promise.all([
-    client.from("organizations").select("id,name,slug,ceo_user_id"),
+    client.from("organizations").select("id,name,slug,ceo_user_id,onboarding_status"),
     client.from("workspace_roles").select("id,organization_id,code,name,hierarchy_level,is_executive"),
   ]);
 
@@ -203,7 +216,7 @@ async function getLifestyleCustomerDirectory(): Promise<CustomerDirectoryUser[]>
     assignmentsByMember.set(assignment.member_id, current);
   }
 
-  return members.map((member) => {
+  const users = members.map((member) => {
     const organization = organizationById.get(member.organization_id);
     const authUser = authById.get(member.user_id);
     const email = authUser?.email ?? "";
@@ -241,7 +254,45 @@ async function getLifestyleCustomerDirectory(): Promise<CustomerDirectoryUser[]>
             : "unverified",
     };
   });
-}
+
+  const membershipsByRole = new Map<string, MembershipRow>();
+  for (const assignment of assignments) {
+    const role = roleById.get(assignment.role_id);
+    const member = memberById.get(assignment.member_id);
+    if (role?.is_executive && member && member.organization_id === role.organization_id) {
+      membershipsByRole.set(role.id, member);
+    }
+  }
+
+  const executivePositions: ExecutivePositionView[] = roles
+    .filter((role) => role.is_executive)
+    .map((role) => {
+      const organization = organizationById.get(role.organization_id);
+      const assignedMember =
+        membershipsByRole.get(role.id) ??
+        (role.code === "ceo"
+          ? members.find((member) => member.organization_id === role.organization_id && member.user_id === organization?.ceo_user_id)
+          : undefined);
+      const assignedAuthUser = assignedMember ? authById.get(assignedMember.user_id) : undefined;
+      let status: ExecutivePositionView["status"] = "vacant";
+      if (assignedMember) status = assignedMember.status === "active" ? "filled" : "pending";
+      else if (role.code === "ceo" && organization?.onboarding_status === "pending_ceo_claim") status = "awaiting_claim";
+
+      return {
+        organizationId: role.organization_id,
+        organization: organization?.name ?? "Unknown organization",
+        roleCode: role.code,
+        roleName: role.name,
+        hierarchyLevel: role.hierarchy_level,
+        status,
+        assignedName: assignedMember ? metadataName(assignedAuthUser, assignedAuthUser?.email ?? assignedMember.user_id) : null,
+        assignedEmail: assignedAuthUser?.email ?? null,
+        membershipId: assignedMember?.id ?? null,
+      };
+    })
+    .sort((left, right) => left.organization.localeCompare(right.organization) || right.hierarchyLevel - left.hierarchyLevel);
+
+  return { users, executivePositions };
 
 export async function getUsersConsoleData(): Promise<UsersConsoleData> {
   const { admins, roles } = await getPlatformAdministrators();
@@ -251,17 +302,19 @@ export async function getUsersConsoleData(): Promise<UsersConsoleData> {
       admins,
       platformRoles: roles,
       customerUsers: [],
+      executivePositions: [],
       customerDirectoryConfigured: false,
       customerDirectoryError: null,
     };
   }
 
   try {
-    const customerUsers = await getLifestyleCustomerDirectory();
+    const directory = await getLifestyleCustomerDirectory();
     return {
       admins,
       platformRoles: roles,
-      customerUsers,
+      customerUsers: directory.users,
+      executivePositions: directory.executivePositions,
       customerDirectoryConfigured: true,
       customerDirectoryError: null,
     };
@@ -270,6 +323,7 @@ export async function getUsersConsoleData(): Promise<UsersConsoleData> {
       admins,
       platformRoles: roles,
       customerUsers: [],
+      executivePositions: [],
       customerDirectoryConfigured: true,
       customerDirectoryError: "Customer identity data is temporarily unavailable. No customer records were changed.",
     };
