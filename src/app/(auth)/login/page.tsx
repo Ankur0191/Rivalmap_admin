@@ -10,12 +10,14 @@ type Props = { searchParams: Promise<{ error?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
   const { error } = await searchParams;
-  const message =
-    error === "not-authorized"
-      ? "This account is not registered as an active platform administrator."
-      : error === "invalid"
-        ? "Unable to sign in. Check your credentials and try again."
-        : null;
+  const messages: Record<string, string> = {
+    "not-authorized": "This account is not registered as an active platform administrator.",
+    invalid: "Unable to sign in. Check your credentials and try again.",
+    "invite-link-invalid": "This invitation link is invalid, expired or has already been used. Ask a Super Admin to send a new invitation.",
+    "email-not-verified": "Verify your email address using the invitation email before continuing.",
+    "invite-activation-failed": "Your invitation could not be activated. Contact a Super Admin for assistance.",
+  };
+  const message = error ? messages[error] ?? null : null;
 
   return (
     <Box
