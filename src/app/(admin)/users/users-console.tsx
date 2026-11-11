@@ -11,6 +11,7 @@ import {
   Divider,
   FormControl,
   InputLabel,
+  InputAdornment,
   MenuItem,
   OutlinedInput,
   Select,
@@ -68,7 +69,7 @@ function Metric({ label, value, icon }: { label: string; value: number; icon: Re
 
 function Roles({ roles }: { roles: string[] }) {
   return (
-    <Stack direction="row" spacing={0.6} useFlexGap flexWrap="wrap">
+    <Stack direction="row" spacing={0.6} sx={{ flexWrap: "wrap" }}>
       {roles.length ? roles.map((role) => <Chip key={role} label={role.replaceAll("_", " ").toUpperCase()} size="small" variant="outlined" />) : <Typography variant="caption" color="text.secondary">No platform role</Typography>}
     </Stack>
   );
@@ -147,8 +148,8 @@ function PlatformAdmins({
             </Stack>
             <Box component="form" onSubmit={submitInvite}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
-                <TextField label="Full name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} required fullWidth inputProps={{ maxLength: 100 }} />
-                <TextField label="Work email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required type="email" fullWidth inputProps={{ maxLength: 254 }} />
+                <TextField label="Full name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} required fullWidth slotProps={{ htmlInput: { maxLength: 100 } }} />
+                <TextField label="Work email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} required type="email" fullWidth slotProps={{ htmlInput: { maxLength: 254 } }} />
                 <FormControl fullWidth sx={{ gridColumn: { xs: "auto", md: "1 / -1" } }}>
                   <InputLabel id="invite-role-label">Platform roles</InputLabel>
                   <Select
@@ -223,7 +224,7 @@ function PlatformAdmins({
                       {isSuperAdmin ? (
                         <TableCell align="right" sx={{ minWidth: 170 }}>
                           {self ? <Typography variant="caption" color="text.secondary">Your account</Typography> : admin.status === "pending" ? <Typography variant="caption" color="text.secondary">Awaiting acceptance</Typography> : (
-                            <Stack direction="row" spacing={0.8} justifyContent="flex-end">
+                            <Stack direction="row" spacing={0.8} sx={{ justifyContent: "flex-end" }}>
                               <Button size="small" variant="outlined" disabled={pending} onClick={() => saveAdmin(admin, admin.status === "suspended" ? "active" : "suspended")}>
                                 {admin.status === "suspended" ? "Reactivate" : "Suspend"}
                               </Button>
@@ -264,7 +265,7 @@ function CustomerDirectory({
   return (
     <Stack spacing={2}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-        <TextField size="small" fullWidth value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, company or role" InputProps={{ startAdornment: <SearchRoundedIcon sx={{ mr: 1, color: "text.secondary" }} /> }} />
+        <TextField size="small" fullWidth value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, email, company or role" slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: "text.secondary" }} /></InputAdornment> } }} />
         <TextField select size="small" label="Organization" value={organization} onChange={(event) => setOrganization(event.target.value)} sx={{ minWidth: { sm: 220 } }}>
           <MenuItem value="all">All organizations</MenuItem>
           {organizations.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
