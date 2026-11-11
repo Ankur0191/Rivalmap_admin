@@ -25,7 +25,7 @@ export default async function MfaPage() {
   if (!admin.mfa_required) redirect("/dashboard");
 
   const { data: assurance, error: assuranceError } = await auth.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (!assuranceError && assurance.currentLevel === "aal2") redirect("/dashboard");
+  if (!assuranceError && assurance.currentLevel === "aal2" && assurance.nextLevel === "aal2") redirect("/dashboard");
 
   const { data: factors, error: factorsError } = await auth.auth.mfa.listFactors();
   if (factorsError) {
