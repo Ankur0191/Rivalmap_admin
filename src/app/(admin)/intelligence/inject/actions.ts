@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { createControlPlaneAdminClient } from "@/lib/supabase/admin";
 import { createLifestyleAdminClient } from "@/lib/supabase/lifestyle-admin";
-import { getIntelligenceInjectionOptions, type InjectionOrganizationOption, type IntelligenceInjectionOptions } from "@/lib/data/intelligence-injection";
+import { getIntelligenceInjectionOptions, type IntelligenceInjectionOptions } from "@/lib/data/intelligence-injection";
 
 type ImportSource = {
   id?: string;
@@ -258,10 +258,12 @@ function normalizeRecords(
 
     const itemType = textValue(raw.item_type) || "signal";
     const category = textValue(raw.category) || null;
-    const severity = (textValue(raw.severity).toLowerCase() || "normal") as ImportRecord["severity"];
-    if (!["info", "normal", "high", "critical"].includes(severity)) {
+    const severityText = textValue(raw.severity).toLowerCase() || "normal";
+    const severityAllowed = ["info", "normal", "high", "critical"].includes(severityText);
+    if (!severityAllowed) {
       issues.push({ row: rowNumber, field: "severity", message: "Choose info, normal, high or critical." });
     }
+    const severity = (severityAllowed ? severityText : "normal") as NonNullable<ImportRecord["severity"]>;
 
     if (itemType.length > 80) issues.push({ row: rowNumber, field: "item_type", message: "Record type must be 80 characters or fewer." });
 
