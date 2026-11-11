@@ -11,7 +11,7 @@ Phase 3 adds platform administrator lifecycle controls and a cross-workspace peo
 - Platform administrator directory sourced from the Control Plane's existing `platform_admins`, `platform_admin_roles` and `platform_admin_role_assignments` tables.
 - Server-side invitation flow using the Control Plane Supabase Auth admin API.
 - Invitations create a pending platform-admin record and role assignments; they do not receive platform access until they follow the email invitation, verify the account and activate the pending record through the Auth callback.
-- Role selection uses the seven seeded Control Plane roles.
+- Phase 3 assignment is restricted to the `platform_admin` and `super_admin` roles because only these roles currently have protected route policies. Other seeded roles remain reserved until their corresponding module permission guards are implemented.
 - Super Admin can update another administrator's roles and activate/suspend that administrator's sign-in.
 - The UI prevents administrators from changing their own status or role assignments and prevents removing/suspending the last active Super Admin.
 - Account status, invitation acceptance, role and access changes are written to `admin_audit_events`.
