@@ -23,7 +23,13 @@ async function validateRoles(
   requested: string[],
 ): Promise<string[]> {
   const unique = [...new Set(requested.map((role) => role.trim()).filter(Boolean))];
-  if (unique.length === 0 || unique.length > 7) throw new Error("Select at least one valid platform role.");
+  const assignableRoles = new Set(["platform_admin", "super_admin"]);
+  if (unique.length === 0 || unique.length > assignableRoles.size) {
+    throw new Error("Select at least one supported platform role.");
+  }
+  if (unique.some((role) => !assignableRoles.has(role))) {
+    throw new Error("This role is reserved for a later module and does not have an active protected-route policy yet.");
+  }
 
   const { data, error } = await db.from("platform_admin_roles").select("code").in("code", unique);
   if (error || (data ?? []).length !== unique.length) throw new Error("One or more selected platform roles are invalid.");
