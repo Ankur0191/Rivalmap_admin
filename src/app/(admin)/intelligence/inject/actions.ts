@@ -59,7 +59,6 @@ type PreviewResult =
       warnings: RowIssue[];
       previewRows: PreviewRow[];
       importable: boolean;
-      normalizedRecords: ImportRecord[];
     }
   | { success: false; error: string };
 
@@ -423,7 +422,6 @@ export async function validateIntelligenceImport(input: {
       }] : [],
       previewRows,
       importable: normalized.issues.length === 0 && !internalDuplicates,
-      normalizedRecords: normalized.records,
     };
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "The import could not be validated." };
