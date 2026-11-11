@@ -67,7 +67,7 @@ export async function signIn(formData: FormData) {
     const { data: assurance, error: assuranceError } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
-    if (assuranceError || assurance.currentLevel !== "aal2") {
+    if (assuranceError || assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
       redirect("/mfa");
     }
   }
