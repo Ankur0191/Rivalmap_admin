@@ -44,7 +44,6 @@ export default async function MfaPage() {
   }
 
   const verifiedFactor = factors.totp.find((factor) => factor.status === "verified");
-  const pendingFactor = factors.totp.find((factor) => factor.status === "unverified");
 
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", p: 2, bgcolor: "#f4f7fb" }}>
@@ -62,7 +61,6 @@ export default async function MfaPage() {
           <MfaClient
             mode={verifiedFactor ? "challenge" : "enroll"}
             factorId={verifiedFactor?.id ?? null}
-            pendingFactorId={pendingFactor?.id ?? null}
           />
         </CardContent>
       </Card>
