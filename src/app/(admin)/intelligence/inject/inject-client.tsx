@@ -407,7 +407,7 @@ export function IntelligenceInjectionConsole({ options }: Props) {
                   </FormControl>
                   <TextField label="Confidence (0–1)" value={manual.confidence} onChange={(event) => setManualField("confidence", event.target.value)} size="small" type="number" inputProps={{ min: 0, max: 1, step: 0.01 }} />
                   <TextField label="Event date" value={manual.event_date} onChange={(event) => setManualField("event_date", event.target.value)} size="small" type="date" InputLabelProps={{ shrink: true }} />
-                  <TextField label="Source publication time" value={manual.source_published_at} onChange={(event) => setManualField("source_published_at", event.target.value)} size="small" type="datetime-local" InputLabelProps={{ shrink: true }} />
+                  <TextField label="Source publication time (include timezone)" value={manual.source_published_at} onChange={(event) => setManualField("source_published_at", event.target.value)} size="small" placeholder="2026-11-11T07:00:00Z" />
                   <FormControl size="small" fullWidth>
                     <InputLabel id="competitor-label">Competitor / entity</InputLabel>
                     <Select labelId="competitor-label" label="Competitor / entity" value={manual.competitor_id} onChange={(event) => setManualField("competitor_id", event.target.value)}>
