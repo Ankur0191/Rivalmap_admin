@@ -22,6 +22,7 @@ import {
   Typography,
 } from "@mui/material";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { AddRounded } from "@mui/icons-material";
 import { getIntelligenceExplorerData } from "@/lib/data/intelligence";
 
 export const metadata: Metadata = { title: "Intelligence Explorer" };
@@ -106,14 +107,19 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1.1 }}>
-            CONTROL · PHASE 4(i)
+            CONTROL · PHASE 4
           </Typography>
           <Typography variant="h4" sx={{ mt: 0.3 }}>Intelligence Explorer</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.7, maxWidth: 780 }}>
             Explore customer intelligence across connected organisations, all configured pillars and the underlying source evidence.
           </Typography>
         </Box>
-        <Chip label="READ ONLY · PHASE 4(i)" color="info" variant="outlined" />
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Chip label="EXPLORER · READ ONLY" color="info" variant="outlined" />
+          <Button component={NextLink} href="/intelligence/inject" variant="contained" startIcon={<AddRounded />}>
+            Inject intelligence
+          </Button>
+        </Stack>
       </Box>
 
       {data.connectionMessage ? (
@@ -336,7 +342,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       </Card>
 
       <Alert severity="info">
-        This release is read-only. It does not insert, edit, verify, archive or publish intelligence. Records remain in their customer project; future injection and editing controls are reserved for Phases 4(ii) and 4(iii).
+The Explorer remains read-only. Use Inject intelligence for separately permissioned manual or bulk creation; imported records start unverified and existing records are never updated by injection.
       </Alert>
       <Typography variant="caption" color="text.secondary">
         Signed in as {actor.displayName || actor.email || "Super Admin"} · Lifestyle Rivalmap adapter · Phase 4(i)
