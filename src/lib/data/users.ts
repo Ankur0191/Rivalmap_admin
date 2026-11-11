@@ -293,6 +293,7 @@ async function getLifestyleCustomerDirectory(): Promise<{ users: CustomerDirecto
     .sort((left, right) => left.organization.localeCompare(right.organization) || right.hierarchyLevel - left.hierarchyLevel);
 
   return { users, executivePositions };
+}
 
 export async function getUsersConsoleData(): Promise<UsersConsoleData> {
   const { admins, roles } = await getPlatformAdministrators();
