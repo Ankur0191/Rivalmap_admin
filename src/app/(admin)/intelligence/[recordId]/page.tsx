@@ -20,11 +20,7 @@ type Props = { params: Promise<{ recordId: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { recordId } = await params;
-  const record = await getIntelligenceRecordById(recordId);
-  return { title: record?.title ?? "Intelligence record" };
-}
+export const metadata: Metadata = { title: "Intelligence record" };
 
 function pretty(value: string | null | undefined): string {
   if (!value) return "—";
