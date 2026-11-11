@@ -7,7 +7,7 @@ import {
   hasLifestyleAdminConfiguration,
 } from "@/lib/supabase/lifestyle-admin";
 
-type RoleOption = { code: string; name: string; description: string };
+export type RoleOption = { code: string; name: string; description: string };
 type PlatformAdminRow = {
   user_id: string;
   email: string | null;
@@ -196,13 +196,19 @@ async function getLifestyleCustomerDirectory(): Promise<CustomerDirectoryUser[]>
   }
   const authById = new Map(authUsers.map((user) => [user.id, user]));
   const memberById = new Map(members.map((member) => [member.id, member]));
+  const assignmentsByMember = new Map<string, RoleAssignmentRow[]>();
+  for (const assignment of assignments) {
+    const current = assignmentsByMember.get(assignment.member_id) ?? [];
+    current.push(assignment);
+    assignmentsByMember.set(assignment.member_id, current);
+  }
 
   return members.map((member) => {
     const organization = organizationById.get(member.organization_id);
     const authUser = authById.get(member.user_id);
     const email = authUser?.email ?? "";
-    const assignedRoles = assignments
-      .filter((assignment) => assignment.member_id === member.id && assignment.organization_id === member.organization_id)
+    const assignedRoles = (assignmentsByMember.get(member.id) ?? [])
+      .filter((assignment) => assignment.organization_id === member.organization_id)
       .map((assignment) => roleById.get(assignment.role_id))
       .filter((role): role is WorkspaceRoleRow => Boolean(role))
       .sort((left, right) => right.hierarchy_level - left.hierarchy_level);
