@@ -422,7 +422,7 @@ export async function GET(request: Request) {
       issue_count: issues.length,
       issue_signature: issueSignature,
       issues,
-      schedule: "daily 02:30 UTC (08:00-09:00 IST on Hobby)",
+      schedule: "daily at 02:30 UTC; Hobby invocation may occur within the 02:00–02:59 UTC hour (approximately 07:30–08:29 IST)",
     };
 
     const { error: saveProjectError } = await cp
