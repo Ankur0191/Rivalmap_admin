@@ -93,6 +93,7 @@ function PlatformAdmins({
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteRoles, setInviteRoles] = useState<string[]>(["platform_admin"]);
+  const assignableRoles = roles.filter((role) => ["platform_admin", "super_admin"].includes(role.code));
   const [drafts, setDrafts] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(admins.map((admin) => [admin.userId, admin.roles])),
   );
@@ -163,12 +164,12 @@ function PlatformAdmins({
                     input={<OutlinedInput label="Platform roles" />}
                     renderValue={(selected) => selected.map((code) => roles.find((role) => role.code === code)?.name ?? code).join(", ")}
                   >
-                    {roles.map((role) => <MenuItem key={role.code} value={role.code}>{role.name} — {role.description}</MenuItem>)}
+                    {assignableRoles.map((role) => <MenuItem key={role.code} value={role.code}>{role.name} — {role.description}</MenuItem>)}
                   </Select>
                 </FormControl>
               </Box>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mt: 2 }}>
-                <Typography variant="caption" color="text.secondary">The invitation creates a pending Control Plane identity. Access is activated only after the recipient verifies their email. MFA is required for every invited administrator.</Typography>
+                <Typography variant="caption" color="text.secondary">Only platform-admin and super-admin roles are assignable in this phase. Other seeded roles remain reserved until their module route policies are enabled. The invitation remains pending until email verification, and MFA is required.</Typography>
                 <Button type="submit" variant="contained" disabled={pending || !inviteRoles.length} startIcon={<AddRoundedIcon />} sx={{ flexShrink: 0 }}>Send invitation</Button>
               </Stack>
             </Box>
@@ -213,7 +214,7 @@ function PlatformAdmins({
                               input={<OutlinedInput />}
                               renderValue={(selected) => selected.map((code) => roles.find((role) => role.code === code)?.name ?? code).join(", ")}
                             >
-                              {roles.map((role) => <MenuItem key={role.code} value={role.code}>{role.name}</MenuItem>)}
+                              {assignableRoles.map((role) => <MenuItem key={role.code} value={role.code}>{role.name}</MenuItem>)}
                             </Select>
                           </FormControl>
                         ) : <Roles roles={admin.roles} />}
