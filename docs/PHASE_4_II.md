@@ -47,6 +47,8 @@ Security:
 - Migration history confirms both migration records.
 - Function privilege check confirms anon/authenticated cannot execute and service_role can.
 - Transaction smoke test created one synthetic item/source/evidence/run then explicitly rolled back the whole transaction.
+- A post-rollback query confirmed zero test item, source, evidence or ingestion-run rows remained.
+- GitHub Actions CI run 42998339443 passed install, lint, TypeScript typecheck and production build.
 - Follow-up database checks confirmed zero synthetic item, source, evidence and ingestion-run rows remain.
 - No real customer intelligence record or membership was created, updated or deleted as part of implementation.
 
