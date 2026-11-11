@@ -114,7 +114,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
             Explore customer intelligence across connected organisations, all configured pillars and the underlying source evidence.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Chip label="EXPLORER · READ ONLY" color="info" variant="outlined" />
           <Button component={NextLink} href="/intelligence/inject" variant="contained" startIcon={<AddRounded />}>
             Inject intelligence
