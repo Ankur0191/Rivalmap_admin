@@ -35,7 +35,7 @@ import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import SecurityRoundedIcon from "@mui/icons-material/SecurityRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { invitePlatformAdministrator, updatePlatformAdministrator } from "./actions";
-import type { CustomerDirectoryUser, PlatformAdminView, RoleOption, UsersConsoleData } from "@/lib/data/users";
+import type { CustomerDirectoryUser, ExecutivePositionView, PlatformAdminView, RoleOption, UsersConsoleData } from "@/lib/data/users";
 
 type Props = {
   data: UsersConsoleData;
@@ -45,7 +45,7 @@ type Props = {
 
 const statusColor = (status: string): "success" | "warning" | "error" | "default" => {
   if (status === "active") return "success";
-  if (status === "pending" || status === "unverified") return "warning";
+  if (status === "pending" || status === "unverified" || status === "awaiting_claim") return "warning";
   if (status === "suspended" || status === "banned" || status === "identity_missing") return "error";
   return "default";
 };
@@ -311,45 +311,68 @@ function CustomerDirectory({
   );
 }
 
-function ExecutivesDirectory({ users }: { users: CustomerDirectoryUser[] }) {
-  const executives = users.filter((user) => user.isExecutive);
+function ExecutivesDirectory({
+  positions,
+  users,
+}: {
+  positions: ExecutivePositionView[];
+  users: CustomerDirectoryUser[];
+}) {
+  const userByMember = new Map(users.map((user) => [user.memberId, user]));
+  const filledCount = positions.filter((position) => position.status === "filled").length;
+  const awaitingCount = positions.filter((position) => position.status === "awaiting_claim").length;
+  const vacantCount = positions.filter((position) => position.status === "vacant").length;
+
   return (
     <Stack spacing={2}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3,minmax(0,1fr))" }, gap: 1.5 }}>
+        <Metric label="Filled executive seats" value={filledCount} icon={<BusinessRoundedIcon />} />
+        <Metric label="Awaiting CEO claim" value={awaitingCount} icon={<SecurityRoundedIcon />} />
+        <Metric label="Vacant executive seats" value={vacantCount} icon={<GroupsRoundedIcon />} />
+      </Box>
       <Card variant="outlined">
         <CardContent sx={{ p: 0 }}>
           <TableContainer>
-            <Table sx={{ minWidth: 920 }}>
+            <Table sx={{ minWidth: 900 }}>
               <TableHead>
                 <TableRow sx={{ "& th": { bgcolor: "#f8fafc", color: "text.secondary", fontWeight: 700 } }}>
-                  <TableCell>Executive</TableCell>
                   <TableCell>Organization</TableCell>
-                  <TableCell>Designation</TableCell>
-                  <TableCell>Executive roles</TableCell>
+                  <TableCell>Executive position</TableCell>
+                  <TableCell>Assigned executive</TableCell>
                   <TableCell>Reports to</TableCell>
-                  <TableCell>Status</TableCell>
+                  <TableCell>Position status</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {executives.map((user) => (
-                  <TableRow key={user.memberId} hover>
-                    <TableCell>
-                      <Typography sx={{ fontWeight: 700 }}>{user.displayName}</Typography>
-                      <Typography variant="caption" color="text.secondary">{user.email || "Email not available"}</Typography>
-                    </TableCell>
-                    <TableCell>{user.organization}</TableCell>
-                    <TableCell>{user.title}</TableCell>
-                    <TableCell><Roles roles={user.roles} /></TableCell>
-                    <TableCell>{user.reportsTo}</TableCell>
-                    <TableCell><Chip size="small" color={statusColor(user.membershipStatus)} label={user.membershipStatus.toUpperCase()} /></TableCell>
-                  </TableRow>
-                ))}
-                {!executives.length ? <TableRow><TableCell colSpan={6} align="center" sx={{ py: 5 }}>No executive memberships found. Unclaimed executive positions are not represented as people.</TableCell></TableRow> : null}
+                {positions.map((position) => {
+                  const assigned = position.membershipId ? userByMember.get(position.membershipId) : undefined;
+                  return (
+                    <TableRow key={position.organizationId + ":" + position.roleCode} hover>
+                      <TableCell>{position.organization}</TableCell>
+                      <TableCell>
+                        <Typography sx={{ fontWeight: 700 }}>{position.roleName}</Typography>
+                        <Typography variant="caption" color="text.secondary">{position.roleCode.toUpperCase()}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        {position.assignedName ? (
+                          <>
+                            <Typography sx={{ fontWeight: 650 }}>{position.assignedName}</Typography>
+                            <Typography variant="caption" color="text.secondary">{position.assignedEmail ?? "Email not available"}</Typography>
+                          </>
+                        ) : <Typography color="text.secondary">Not assigned</Typography>}
+                      </TableCell>
+                      <TableCell>{assigned?.reportsTo ?? "—"}</TableCell>
+                      <TableCell><Chip size="small" color={statusColor(position.status)} label={position.status.replaceAll("_", " ").toUpperCase()} /></TableCell>
+                    </TableRow>
+                  );
+                })}
+                {!positions.length ? <TableRow><TableCell colSpan={5} align="center" sx={{ py: 5 }}>No executive role definitions are configured in the connected workspaces.</TableCell></TableRow> : null}
               </TableBody>
             </Table>
           </TableContainer>
         </CardContent>
       </Card>
-      <Alert severity="info">Executives are identified from the customer workspace's executive-role catalog and CEO assignment. Empty executive positions remain unassigned and are not represented as accounts or people.</Alert>
+      <Alert severity="info">This view derives executive seats from each customer's own executive-role catalog. Vacant positions are displayed as unassigned seats, not as fabricated people. A CEO position awaiting a claim remains unassigned until the authorized CEO completes the customer-side claim flow.</Alert>
     </Stack>
   );
 }
@@ -407,7 +430,7 @@ export function UsersConsole({ data, isSuperAdmin, currentUserId }: Props) {
           {tab === 1 ? (
             <CustomerDirectory users={data.customerUsers} search={customerSearch} setSearch={setCustomerSearch} />
           ) : null}
-          {tab === 2 ? <ExecutivesDirectory users={data.customerUsers} /> : null}
+          {tab === 2 ? <ExecutivesDirectory positions={data.executivePositions} users={data.customerUsers} /> : null}
         </CardContent>
       </Card>
     </Stack>
