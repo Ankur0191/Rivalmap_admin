@@ -118,7 +118,7 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
             Verify evidence, correct event classification and govern what enters the Bureau Veritas intelligence feed.
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <Chip icon={<ShieldRounded />} label="SUPER ADMIN" variant="outlined" color="primary" />
           <Button component={NextLink} href="/editorial" variant="outlined" startIcon={<RefreshRounded />}>Refresh</Button>
         </Stack>
@@ -239,7 +239,7 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
                 </Select>
               </FormControl>
               <TextField name="q" size="small" fullWidth label="Search evidence" placeholder="Headline, source, content" defaultValue={search} />
-              <Stack direction="row" spacing={1} justifyContent="flex-end">
+              <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
                 <Button component={NextLink} href="/editorial" color="inherit">Clear</Button>
                 <Button type="submit" variant="contained">Filter</Button>
               </Stack>
@@ -366,7 +366,7 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
       })}
 
       {data.configured ? (
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ pt: 0.5 }}>
+        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", pt: 0.5 }}>
           <Typography variant="caption" color="text.secondary">Page {currentPage} of {pages} · {data.totalCount.toLocaleString("en-IN")} records</Typography>
           <Stack direction="row" spacing={1}>
             <Button component={NextLink} href={pageHref(status, search, Math.max(0, data.page - 1))} disabled={data.page <= 0} variant="outlined" size="small">Previous</Button>
