@@ -195,8 +195,8 @@ export async function saveEditorialDecision(formData: FormData): Promise<void> {
     publication_status: article.publication_status,
   };
 
-  let eventType = requestedEventType ?? article.event_type;
-  let companyId = requestedCompanyId ?? article.company_id ?? article.owner_company_id;
+  const eventType = requestedEventType ?? article.event_type;
+  const companyId = requestedCompanyId ?? article.company_id ?? article.owner_company_id;
   let companyName = article.company_name ?? article.owner_company_name;
 
   if (decision === "approved") {
