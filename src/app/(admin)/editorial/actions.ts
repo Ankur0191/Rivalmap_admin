@@ -96,6 +96,29 @@ function whyItMatters(company: string, eventType: string): string {
   return messages[eventType] ?? "Provides a manually reviewed competitive signal involving " + company + ".";
 }
 
+async function getTICRemoteOrganizationId(): Promise<string> {
+  const controlPlane = createControlPlaneAdminClient();
+  const { data: project, error: projectError } = await controlPlane
+    .from("platform_projects")
+    .select("id")
+    .eq("code", "tic_rivalmap")
+    .maybeSingle();
+  if (projectError || !project) throw new Error("TICRivalmap is not connected in the Control Plane.");
+
+  const { data: connection, error: connectionError } = await controlPlane
+    .from("platform_org_connections")
+    .select("remote_organization_id")
+    .eq("platform_project_id", project.id)
+    .eq("connection_status", "connected")
+    .not("remote_organization_id", "is", null)
+    .limit(1)
+    .maybeSingle();
+  if (connectionError || typeof connection?.remote_organization_id !== "string") {
+    throw new Error("The TIC customer organization mapping is unavailable.");
+  }
+  return connection.remote_organization_id;
+}
+
 async function writeAudit(
   actor: { userId: string; email: string | null },
   articleId: string,
@@ -163,6 +186,7 @@ export async function saveEditorialDecision(formData: FormData): Promise<void> {
   }
 
   const requestedCompanyId = optionalText(formData, "companyId", 64);
+  const remoteOrganizationId = await getTICRemoteOrganizationId();
   const now = new Date().toISOString();
   const beforeState = {
     queue_status: article.queue_status,
@@ -190,7 +214,7 @@ export async function saveEditorialDecision(formData: FormData): Promise<void> {
       .from("competitors")
       .select("id,name")
       .eq("id", companyId)
-      .eq("organization_id", "00000000-0000-0000-0000-000000000001")
+      .eq("organization_id", remoteOrganizationId)
       .maybeSingle();
 
     if (companyError || !company) {
@@ -198,7 +222,21 @@ export async function saveEditorialDecision(formData: FormData): Promise<void> {
     }
     companyName = company.name;
 
-    const eventId = article.event_id || stableDevelopmentId(article.article_url, company.id);
+    const companyChanged = Boolean(article.event_id && article.company_id !== company.id);
+    const eventId = companyChanged
+      ? stableDevelopmentId(article.article_url, company.id)
+      : article.event_id || stableDevelopmentId(article.article_url, company.id);
+    if (companyChanged && article.event_id) {
+      // Keep the old event/evidence row for audit, but prevent the superseded
+      // entity attribution from remaining visible in the customer feed.
+      const { error: oldVisibilityError } = await tic
+        .from("developments")
+        .update({ publication_status: "excluded" })
+        .eq("id", article.event_id);
+      if (oldVisibilityError) {
+        throw new Error("Could not hide the superseded entity attribution: " + oldVisibilityError.message);
+      }
+    }
     const category = EVENT_CATEGORIES[eventType] ?? "EXPANSION";
     const confidence = requestedEventType ? 0.95 : Number(article.event_confidence ?? 0.9);
     const summary = String(article.content ?? "").trim().slice(0, 320) || String(article.title);
