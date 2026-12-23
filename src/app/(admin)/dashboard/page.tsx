@@ -17,13 +17,13 @@ import { getDashboardMetrics } from "@/lib/data/dashboard";
 export const metadata: Metadata = { title: "Command Centre" };
 
 const modules = [
-  { title: "Project Registry", description: "Register and inspect connected Rivalmap Supabase projects.", href: "/projects", label: "Phase 1" },
-  { title: "Organization Directory", description: "View global organizations and their project connections.", href: "/organizations", label: "Phase 2" },
-  { title: "Users & Executives", description: "Manage platform administrators and inspect customer users and executive leadership.", href: "/users", label: "Phase 3" },
-  { title: "Intelligence Explorer", description: "Inspect pillar records, source evidence and customer visibility.", href: "/intelligence", label: "Phase 4" },
-  { title: "Editorial & Reviews", description: "Review discovered intelligence and manage publication decisions.", href: "/editorial", label: "Phase 5" },
-  { title: "Product Analytics", description: "Understand screen engagement, interactions and user journeys.", href: "/analytics", label: "Phase 6" },
-  { title: "Audit Logs", description: "Inspect platform-wide administrative actions and change history.", href: "/audit", label: "Phase 1" },
+  { title: "Project Registry", description: "Inspect registered projects and their connection status.", href: "/projects", label: "Directory" },
+  { title: "Organization Directory", description: "View global organizations and their project connections.", href: "/organizations", label: "Workspaces" },
+  { title: "Users & Executives", description: "Manage platform administrators and inspect customer users and executive leadership.", href: "/users", label: "Accounts" },
+  { title: "Intelligence Explorer", description: "Inspect pillar records, source evidence and customer visibility.", href: "/intelligence", label: "Explorer" },
+  { title: "Editorial & Reviews", description: "Review discovered intelligence and manage publication decisions.", href: "/editorial", label: "Reviews" },
+  { title: "Product Analytics", description: "Understand screen engagement, interactions and user journeys.", href: "/analytics", label: "TIC activity" },
+  { title: "Audit Logs", description: "Inspect platform-wide administrative actions and change history.", href: "/audit", label: "History" },
 ];
 
 export default async function DashboardPage() {
@@ -38,7 +38,7 @@ export default async function DashboardPage() {
           <Typography variant="h4" sx={{ mt: 0.3 }}>Command Centre</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.7 }}>One control plane for every Rivalmap product and customer workspace.</Typography>
         </Box>
-        <Chip icon={<CheckCircleOutlineRounded />} label="Phase 1 foundation" color="success" variant="outlined" />
+        <Chip icon={<CheckCircleOutlineRounded />} label={configured ? "Control Plane connected" : "Setup required"} color={configured ? "success" : "warning"} variant="outlined" />
       </Box>
 
       {!configured ? (
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
       <Box>
         <Stack direction="row" sx={{ mb: 1.6, alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="h6">Platform modules</Typography>
-          <Typography variant="caption" color="text.secondary">Capabilities roll out phase by phase</Typography>
+          <Typography variant="caption" color="text.secondary">Choose a workspace tool</Typography>
         </Stack>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2,minmax(0,1fr))", xl: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
           {modules.map((module) => (

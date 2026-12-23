@@ -68,7 +68,7 @@ export function Topbar({
           aria-label="Notifications"
           color="inherit"
           sx={{ minWidth: 38, width: 38, height: 38, p: 0 }}
-          disabled
+          href="/notifications"
         >
           <NotificationsNoneRoundedIcon fontSize="small" />
         </Button>

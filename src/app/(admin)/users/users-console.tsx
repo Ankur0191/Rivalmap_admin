@@ -395,10 +395,11 @@ export function UsersConsole({ data, isSuperAdmin, currentUserId }: Props) {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>CONTROL · PHASE 3</Typography>
+        <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>CONTROL</Typography>
         <Typography variant="h4" sx={{ mt: 0.3 }}>Users & Executives</Typography>
+        {isSuperAdmin && <Button href="/analytics">TIC members and screen activity</Button>}
         <Typography color="text.secondary" sx={{ mt: 0.7 }}>
-          Administer platform access and inspect the people and executive leadership across connected customer workspaces.
+          Manage platform administrators and inspect Lifestyle users and executives.
         </Typography>
       </Box>
 
