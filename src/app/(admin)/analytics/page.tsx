@@ -20,7 +20,7 @@ function GridTable({head,children}:{head:string[];children:React.ReactNode}) {
 export default async function Analytics({searchParams}:{searchParams:Promise<Query>}) {
   const query = await searchParams;
   const get = (k:string) => typeof query[k] === "string" ? query[k] : "";
-  const {workspace,workspaces,members,visits,error,days} = await loadActivity(get("workspace"),get("days"));
+  const {workspace,workspaces,members,visits,error,warning,days} = await loadActivity(get("workspace"),get("days"));
   const selected = members.find(m=>m.id===get("member"));
   const screens = [...new Set(visits.map(v=>v.screen))].sort();
   const screen = screens.includes(get("screen")) ? get("screen") : "";
@@ -50,7 +50,8 @@ export default async function Analytics({searchParams}:{searchParams:Promise<Que
       </form>
     </CardContent></Card>
     {error ? <Alert severity="warning">{error}</Alert> : <>
-      {!filtered.length && <Alert severity="info">No shared visits in this selection. Collection begins after the demo is updated and a member allows sharing. Missing data does not indicate inactivity.</Alert>}
+      {warning && <Alert severity="warning">{warning}</Alert>}
+      {!filtered.length && !warning && <Alert severity="info">No shared visits in this selection. Collection begins after the demo is updated and a member allows sharing. Missing data does not indicate inactivity.</Alert>}
       <Box sx={{display:"grid",gap:2,gridTemplateColumns:{xs:"1fr 1fr",lg:"repeat(4,1fr)"}}}>
         {[["Members seen",new Set(filtered.map(v=>v.member_id)).size],["Active time",duration(totals.ms)],["Screen visits",totals.visits],["Interactions",totals.interactions]].map(([label,value])=>
           <Card key={label}><CardContent><Typography variant="body2" color="text.secondary">{label}</Typography><Typography variant="h5" sx={{ mt: 0.5, fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{value}</Typography></CardContent></Card>)}
