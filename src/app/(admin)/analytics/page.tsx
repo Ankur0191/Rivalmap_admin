@@ -37,8 +37,8 @@ export default async function Analytics({searchParams}:{searchParams:Promise<Que
   const counts = funnel(cohort,steps);
   return <Stack spacing={2.5}>
     <div><Typography variant="overline" color="primary">TIC RivalMap · Product analytics</Typography>
-      <Typography variant="h4">Member activity</Typography>
-      <Typography color="text.secondary">Focused time and interactions from members who share usage. Times shown in IST.</Typography>
+      <Typography variant="h4" sx={{ fontWeight: 750, letterSpacing: "-0.025em" }}>Member activity</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Active time and interactions for members who share usage. All times in IST.</Typography>
     </div>
     <Card><CardContent>
       <form method="get" style={{display:"flex",gap:14,alignItems:"end",flexWrap:"wrap"}}>
@@ -53,7 +53,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<Que
       {!filtered.length && <Alert severity="info">No shared visits in this selection. Collection begins after the demo is updated and a member allows sharing. Missing data does not indicate inactivity.</Alert>}
       <Box sx={{display:"grid",gap:2,gridTemplateColumns:{xs:"1fr 1fr",lg:"repeat(4,1fr)"}}}>
         {[["Members seen",new Set(filtered.map(v=>v.member_id)).size],["Active time",duration(totals.ms)],["Screen visits",totals.visits],["Interactions",totals.interactions]].map(([label,value])=>
-          <Card key={label}><CardContent><Typography variant="body2" color="text.secondary">{label}</Typography><Typography variant="h5">{value}</Typography></CardContent></Card>)}
+          <Card key={label}><CardContent><Typography variant="body2" color="text.secondary">{label}</Typography><Typography variant="h5" sx={{ mt: 0.5, fontWeight: 750, fontVariantNumeric: "tabular-nums" }}>{value}</Typography></CardContent></Card>)}
       </Box>
       <Card><CardContent>
         <Typography variant="h6">{selected ? selected.name : "Members by active time"}</Typography>
