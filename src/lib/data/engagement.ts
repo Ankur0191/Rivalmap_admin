@@ -39,7 +39,8 @@ export function funnel(visits: Visit[], steps: string[]) {
   for (const visit of [...visits].sort((a,b) => Date.parse(a.started_at)-Date.parse(b.started_at))) {
     const key = visit.member_id + ":" + visit.session_id;
     const index = progress.get(key) ?? 0;
-    if (visit.screen === steps[index]) {
+    const screen = visit.screen.startsWith("Competitor · ") ? "Competitors detail" : visit.screen;
+    if (screen === steps[index]) {
       totals[index]++;
       progress.set(key, index+1);
     }

@@ -1,5 +1,3 @@
-import { cookies } from "next/headers";
-import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { Alert, Box, Button, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { loadActivity } from "@/lib/data/activity";
 import { duration, funnel, summarize } from "@/lib/data/engagement";
@@ -22,10 +20,7 @@ function GridTable({head,children}:{head:string[];children:React.ReactNode}) {
 export default async function Analytics({searchParams}:{searchParams:Promise<Query>}) {
   const query = await searchParams;
   const get = (k:string) => typeof query[k] === "string" ? query[k] : "";
-  const actor = await requireSuperAdmin();
-  const period = Number(get("days") || (await cookies()).get("rm-period-"+actor.userId)?.value);
-  const days = [1,7,30].includes(period) ? period : 7;
-  const {workspace,workspaces,members,visits,error} = await loadActivity(get("workspace"),days);
+  const {workspace,workspaces,members,visits,error,days} = await loadActivity(get("workspace"),get("days"));
   const selected = members.find(m=>m.id===get("member"));
   const screens = [...new Set(visits.map(v=>v.screen))].sort();
   const screen = screens.includes(get("screen")) ? get("screen") : "";
@@ -88,7 +83,7 @@ export default async function Analytics({searchParams}:{searchParams:Promise<Que
           <Typography variant="h6">Competitor exploration</Typography>
           <Typography variant="body2" color="text.secondary">Sessions reaching each step in order, across all screens for this member selection. A reload starts a new session.</Typography>
           <Stack direction="row" spacing={2} sx={{mt:2,flexWrap:"wrap"}}>{steps.map((s,i)=><Box key={s} sx={{flex:1,bgcolor:"#edf5fc",p:2,borderRadius:2}}>
-            <Typography variant="body2">{i+1}. {s}</Typography><Typography variant="h5">{counts[i]}</Typography></Box>)}</Stack>
+            <Typography variant="body2">{i+1}. {i === 2 ? "Competitor profile" : s}</Typography><Typography variant="h5">{counts[i]}</Typography></Box>)}</Stack>
         </CardContent></Card>
         <Card><CardContent>
           <Typography variant="h6">Visit history · newest first</Typography>

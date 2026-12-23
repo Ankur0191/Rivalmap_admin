@@ -1,15 +1,18 @@
 import "server-only";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
+import { cookies } from "next/headers";
 import { createControlPlaneAdminClient } from "@/lib/supabase/admin";
 import { createTICAdminClient, hasTICAdminConfiguration } from "@/lib/supabase/tic-admin";
 import type { Member, Visit } from "./engagement";
 
 type Workspace = { id: string; label: string };
-type Report = { workspaces: Workspace[]; workspace: string; members: Member[]; visits: Visit[]; error: string };
+type Report = { days: number; workspaces: Workspace[]; workspace: string; members: Member[]; visits: Visit[]; error: string };
 
-export async function loadActivity(requested: string, days: number): Promise<Report> {
+export async function loadActivity(requested: string, period: string): Promise<Report> {
   const actor = await requireSuperAdmin();
-  const report: Report = { workspaces: [], workspace: "", members: [], visits: [], error: "" };
+  const requestedPeriod = Number(period || (await cookies()).get("rm-period-"+actor.userId)?.value);
+  const days = [1,7,30].includes(requestedPeriod) ? requestedPeriod : 7;
+  const report: Report = { days, workspaces: [], workspace: "", members: [], visits: [], error: "" };
   const fail = (error: string) => ({ ...report, visits: [], error });
   try {
     if (!hasTICAdminConfiguration()) return fail("Configure the server-only TIC Supabase URL and service role in the admin deployment.");
