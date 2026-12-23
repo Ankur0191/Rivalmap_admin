@@ -110,17 +110,14 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
     <Stack spacing={2.7}>
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1.1 }}>
-            TIC RIVALMAP · CONTROL
-          </Typography>
           <Typography variant="h4" sx={{ mt: 0.25 }}>Editorial & Reviews</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.6, maxWidth: 820 }}>
-            Verify evidence, correct event classification and govern what enters the Bureau Veritas intelligence feed.
+            Check evidence and decide what enters the customer feed.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <Chip icon={<ShieldRounded />} label="SUPER ADMIN" variant="outlined" color="primary" />
-          <Button component={NextLink} href="/editorial" variant="outlined" startIcon={<RefreshRounded />}>Refresh</Button>
+          <Chip icon={<ShieldRounded />} label="TIC RivalMap" variant="outlined" color="primary" />
+          <Button component={NextLink} href={pageHref(status,search,data.page)} variant="outlined" startIcon={<RefreshRounded />}>Refresh</Button>
         </Stack>
       </Box>
 
@@ -130,11 +127,11 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
         </Alert>
       ) : (
         <Alert severity="info" icon={<ShieldRounded />}>
-          Connected to <strong>{data.organizationName}</strong>. Source articles remain in TICRivalmap; this console writes review decisions server-side and logs each decision in the Control Plane.
+          <strong>{data.organizationName}</strong> · Review decisions are logged. Source articles stay in TIC RivalMap.
         </Alert>
       )}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", xl: "repeat(5,minmax(0,1fr))" }, gap: 1.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(5,minmax(0,1fr))" }, gap: 1.5 }}>
         <Metric label="Needs review" value={data.counts.needsReview} helper="Missing date, event or confidence" />
         <Metric label="Auto-classified" value={data.counts.autoClassified} helper="Passed current confidence rule" />
         <Metric label="Approved" value={data.counts.approved} helper="Human approved" />
@@ -142,7 +139,9 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
         <Metric label="Excluded" value={data.counts.rejected} helper="Hidden, evidence retained" />
       </Box>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", xl: "minmax(0,1.5fr) minmax(420px,1fr)" }, gap: 2 }}>
+      <details className="panel disclosure">
+        <summary>Source health & recent crawls · {data.sourceHealth.filter(source=>source.status!=="ok" || source.consecutive_failures>0).length} need attention</summary>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "minmax(0,1.5fr) minmax(420px,1fr)" }, gap: 2 }}>
         <Card variant="outlined">
           <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
             <Stack spacing={1.6}>
@@ -213,6 +212,7 @@ export default async function EditorialPage({ searchParams }: { searchParams: Se
         </Card>
       </Box>
 
+      </details>
       <Card variant="outlined">
         <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
           <Stack spacing={1.5}>

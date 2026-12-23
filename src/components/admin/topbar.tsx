@@ -1,106 +1,74 @@
-import { Avatar, Box, Button, Chip, Stack, Typography } from "@mui/material";
-import NotificationsNoneRoundedIcon from "@mui/icons-material/NotificationsNoneRounded";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { MenuRounded, SearchRounded, NotificationsNoneRounded, CloseRounded } from "@mui/icons-material";
 import { signOut } from "@/app/(auth)/login/actions";
+import { destinations } from "./sidebar";
 
-export function Topbar({
-  email,
-  displayName,
-}: {
-  email: string | null;
-  displayName: string | null;
-}) {
-  const initials = (displayName || email || "RA")
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
+type Props = {email:string|null; displayName:string|null; elevated:boolean; toggle:()=>void};
 
-  return (
-    <Box
-      component="header"
-      sx={{
-        minHeight: 76,
-        bgcolor: "rgba(255,255,255,.88)",
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        px: { xs: 2, md: 3.5 },
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 2,
-        position: "sticky",
-        top: 0,
-        zIndex: 10,
-        backdropFilter: "blur(14px)",
-      }}
-    >
-      <Box>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          sx={{ lineHeight: 1.2, letterSpacing: 1 }}
-        >
-          PLATFORM OPERATIONS
-        </Typography>
-        <Typography sx={{ fontWeight: 700, fontSize: 14 }}>
-          Control Plane
-        </Typography>
-      </Box>
-
-      <Stack
-        direction="row"
-        spacing={1.5}
-        sx={{ alignItems: "center" }}
-      >
-        <Chip
-          size="small"
-          label="ADMIN ACCESS"
-          color="success"
-          variant="outlined"
-          sx={{
-            display: { xs: "none", sm: "inline-flex" },
-            fontWeight: 700,
-            letterSpacing: 0.4,
-          }}
-        />
-        <Button
-          aria-label="Notifications"
-          color="inherit"
-          sx={{ minWidth: 38, width: 38, height: 38, p: 0 }}
-          href="/notifications"
-        >
-          <NotificationsNoneRoundedIcon fontSize="small" />
-        </Button>
-        <Avatar
-          sx={{
-            width: 34,
-            height: 34,
-            bgcolor: "#dceaf6",
-            color: "#14527e",
-            fontSize: 12,
-            fontWeight: 800,
-          }}
-        >
-          {initials || "RA"}
-        </Avatar>
-        <Box sx={{ display: { xs: "none", sm: "block" }, minWidth: 112 }}>
-          <Typography
-            noWrap
-            sx={{ fontSize: 12.5, fontWeight: 700 }}
-          >
-            {displayName || "Platform Admin"}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {email || "Authorized administrator"}
-          </Typography>
-        </Box>
-        <Box component="form" action={signOut}>
-          <Button type="submit" size="small" color="inherit" sx={{ color: "text.secondary", minWidth: 0 }}>
-            Sign out
-          </Button>
-        </Box>
-      </Stack>
-    </Box>
-  );
+export function Topbar({email,displayName,elevated,toggle}:Props) {
+  const path = usePathname();
+  const items = destinations(elevated);
+  const current = items.find(i=>path===i.href || path.startsWith(i.href+"/"));
+  const modal = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const account = useRef<HTMLDetailsElement>(null);
+  const [query,setQuery] = useState("");
+  const matches = items.filter(i=>(i.label+" "+i.href+" "+i.group).toLowerCase().includes(query.trim().toLowerCase()));
+  function openSearch() {
+    if(account.current) account.current.open=false;
+    modal.current?.showModal();
+    search.current?.focus();
+  }
+  useEffect(()=>{
+    function keys(e:KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="k") {
+        e.preventDefault();
+        if(!document.querySelector("dialog[open]")) openSearch();
+      }
+      if(e.key==="Escape" && account.current) account.current.open=false;
+    }
+    function outside(e:PointerEvent) {
+      if(account.current && !account.current.contains(e.target as Node)) account.current.open=false;
+    }
+    document.addEventListener("keydown",keys);
+    document.addEventListener("pointerdown",outside);
+    return ()=>{document.removeEventListener("keydown",keys);document.removeEventListener("pointerdown",outside)};
+  },[]);
+  return <header className="top">
+    <button onClick={toggle} aria-label="Toggle navigation"><MenuRounded fontSize="small"/></button>
+    <span className="crumb">{current?.group} &nbsp; / </span>
+    <Link href={current?.href || "/dashboard"} prefetch={false}>{current?.label || "Admin"}</Link>
+    <button className="finder" onClick={openSearch} aria-label="Find a page"><SearchRounded fontSize="small"/><span>Find a page</span><kbd>Ctrl K</kbd></button>
+    <Link href="/notifications" aria-label="Notifications"><NotificationsNoneRounded fontSize="small"/></Link>
+    <details ref={account} className="account">
+      <summary aria-label="Account menu">{(displayName||email||"A").slice(0,1).toUpperCase()}</summary>
+      <div className="panel">
+        <strong>{displayName || "Administrator"}</strong><small>{email}</small>
+        <Link href="/settings" onClick={()=>{if(account.current) account.current.open=false}}>Account settings</Link>
+        <form action={signOut}><button type="submit">Sign out</button></form>
+      </div>
+    </details>
+    <dialog ref={modal} className="palette" aria-label="Find a page" onClose={()=>setQuery("")}
+      onClick={e=>{if(e.target===modal.current) modal.current?.close()}}
+      onKeyDown={e=>{
+        const links = Array.from(e.currentTarget.querySelectorAll("a"));
+        if(e.key==="Enter" && e.target===search.current) { e.preventDefault(); links[0]?.click(); }
+        if(e.key==="ArrowDown" || e.key==="ArrowUp") {
+          e.preventDefault();
+          const index=links.indexOf(document.activeElement as HTMLAnchorElement);
+          const next=index+(e.key==="ArrowDown" ? 1 : -1);
+          (links[next] || search.current)?.focus();
+        }
+      }}>
+      <div className="line"><SearchRounded/><input ref={search} value={query} onChange={e=>setQuery(e.target.value)}
+        placeholder="Find a page…" aria-label="Search pages"/>
+        <button aria-label="Close search" onClick={()=>modal.current?.close()}><CloseRounded/></button></div>
+      {matches.map(({href,label,icon:Icon})=><Link key={href} href={href} prefetch={false} onClick={()=>modal.current?.close()}><Icon fontSize="small"/>{label}</Link>)}
+      {!matches.length && <p>No matching pages. Try another name.</p>}
+    </dialog>
+  </header>;
 }

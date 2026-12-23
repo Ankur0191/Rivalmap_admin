@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import NextLink from "@/components/ui/next-link";
 import {
-  Alert,
   Box,
   Button,
   Card,
@@ -16,7 +15,7 @@ import { ArrowBackRounded, OpenInNewRounded } from "@mui/icons-material";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { getIntelligenceRecordById } from "@/lib/data/intelligence";
 
-type Props = { params: Promise<{ recordId: string }> };
+type Props = { searchParams: Promise<Record<string,string|string[]|undefined>>; params: Promise<{ recordId: string }> };
 
 export const dynamic = "force-dynamic";
 
@@ -44,8 +43,14 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
-export default async function IntelligenceRecordPage({ params }: Props) {
+export default async function IntelligenceRecordPage({ params, searchParams }: Props) {
   await requireSuperAdmin();
+  const search = await searchParams;
+  const back = new URLSearchParams();
+  for (const field of ["q","page","organization","pillar","category","type","status"]) {
+    const value = search[field];
+    if (typeof value==="string" && value) back.set(field,value);
+  }
   const { recordId } = await params;
   const record = await getIntelligenceRecordById(recordId);
   if (!record) notFound();
@@ -53,8 +58,8 @@ export default async function IntelligenceRecordPage({ params }: Props) {
   return (
     <Stack spacing={2.5}>
       <Box>
-        <Button component={NextLink} href="/intelligence" startIcon={<ArrowBackRounded />} sx={{ pl: 0 }}>
-          Back to Intelligence Explorer
+        <Button component={NextLink} href={"/intelligence"+(back.size ? "?"+back : "")} startIcon={<ArrowBackRounded />} sx={{ pl: 0 }}>
+          Back to results
         </Button>
       </Box>
 
@@ -70,10 +75,6 @@ export default async function IntelligenceRecordPage({ params }: Props) {
           <Chip size="small" label={pretty(record.verificationStatus)} color={record.verificationStatus === "verified" ? "success" : "default"} variant="outlined" />
         </Stack>
       </Box>
-
-      <Alert severity="info">
-        Phase 4(i) provides inspection only. Editing, injection, archiving and publication controls are not available in this release.
-      </Alert>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,2fr) minmax(280px,1fr)" }, gap: 2 }}>
         <Stack spacing={2}>

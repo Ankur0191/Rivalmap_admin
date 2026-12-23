@@ -90,6 +90,8 @@ function PlatformAdmins({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [filter,setFilter] = useState("");
+  const matching = admins.filter(a=>[a.displayName,a.email,a.status,...a.roles].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteRoles, setInviteRoles] = useState<string[]>(["platform_admin"]);
@@ -141,12 +143,9 @@ function PlatformAdmins({
   return (
     <Stack spacing={2.5}>
       {isSuperAdmin ? (
-        <Card variant="outlined">
-          <CardContent sx={{ p: { xs: 2, md: 3 } }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 2 }}>
-              <AddRoundedIcon color="primary" />
-              <Typography variant="h6">Invite platform administrator</Typography>
-            </Stack>
+        <details className="panel disclosure">
+          <summary>Invite platform administrator</summary>
+          <CardContent>
             <Box component="form" onSubmit={submitInvite}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
                 <TextField label="Full name" value={inviteName} onChange={(event) => setInviteName(event.target.value)} required fullWidth slotProps={{ htmlInput: { maxLength: 100 } }} />
@@ -169,18 +168,23 @@ function PlatformAdmins({
                 </FormControl>
               </Box>
               <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", mt: 2 }}>
-                <Typography variant="caption" color="text.secondary">Only platform-admin and super-admin roles are assignable in this phase. Other seeded roles remain reserved until their module route policies are enabled. The invitation remains pending until email verification, and MFA is required.</Typography>
+                <Typography variant="caption" color="text.secondary">Invited admins must verify their email and set up MFA. Only platform admin and super admin roles are available.</Typography>
                 <Button type="submit" variant="contained" disabled={pending || !inviteRoles.length} startIcon={<AddRoundedIcon />} sx={{ flexShrink: 0 }}>Send invitation</Button>
               </Stack>
             </Box>
           </CardContent>
-        </Card>
+        </details>
       ) : (
         <Alert severity="info">You have read access to platform administrators. Only a Super Admin can issue invitations or change administrator roles.</Alert>
       )}
 
       <Card variant="outlined">
         <CardContent sx={{ p: 0 }}>
+          <div className="filters">
+            <label>Find an administrator<input type="search" placeholder="Name, email, status or role" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+            <Button onClick={()=>setFilter("")} disabled={!filter}>Clear</Button>
+          </div>
+          {!matching.length && <Alert severity="info">No matching administrators.</Alert>}
           <TableContainer>
             <Table sx={{ minWidth: 1040 }}>
               <TableHead>
@@ -195,7 +199,7 @@ function PlatformAdmins({
                 </TableRow>
               </TableHead>
               <TableBody>
-                {admins.map((admin) => {
+                {matching.map((admin) => {
                   const self = admin.userId === currentUserId;
                   return (
                     <TableRow key={admin.userId} hover>
@@ -394,14 +398,10 @@ export function UsersConsole({ data, isSuperAdmin, currentUserId }: Props) {
 
   return (
     <Stack spacing={3}>
-      <Box>
-        <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>CONTROL</Typography>
-        <Typography variant="h4" sx={{ mt: 0.3 }}>Users & Executives</Typography>
-        {isSuperAdmin && <Button href="/analytics">TIC members and screen activity</Button>}
-        <Typography color="text.secondary" sx={{ mt: 0.7 }}>
-          Manage platform administrators and inspect Lifestyle users and executives.
-        </Typography>
-      </Box>
+      <div className="heading">
+        <div><h1>Users & executives</h1><p>Manage admin access and browse the Lifestyle directory.</p></div>
+        {isSuperAdmin && <Button variant="outlined" href="/analytics">TIC member activity →</Button>}
+      </div>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
         <Metric label="Platform administrators" value={data.admins.length} icon={<AdminPanelSettingsRoundedIcon />} />

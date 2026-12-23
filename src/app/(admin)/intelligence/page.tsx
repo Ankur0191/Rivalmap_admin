@@ -78,7 +78,7 @@ function MetricCard({ label, value, helper }: { label: string; value: string | n
 }
 
 export default async function IntelligencePage({ searchParams }: { searchParams: SearchParams }) {
-  const actor = await requireSuperAdmin();
+  await requireSuperAdmin();
   const params = await searchParams;
   const filters = {
     organizationId: first(params.organization),
@@ -105,22 +105,19 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
     <Stack spacing={3}>
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1.1 }}>
-            CONTROL · PHASE 4(i)
-          </Typography>
           <Typography variant="h4" sx={{ mt: 0.3 }}>Intelligence Explorer</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.7, maxWidth: 780 }}>
-            Explore customer intelligence across connected organisations, all configured pillars and the underlying source evidence.
+            Inspect Lifestyle records and their supporting evidence.
           </Typography>
         </Box>
-        <Chip label="READ ONLY · PHASE 4(i)" color="info" variant="outlined" />
+        <Chip label="Read only" color="info" variant="outlined" />
       </Box>
 
       {data.connectionMessage ? (
         <Alert severity={data.configured ? "warning" : "error"}>{data.connectionMessage}</Alert>
       ) : null}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", xl: "repeat(4,minmax(0,1fr))" }, gap: 1.7 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(4,minmax(0,1fr))" }, gap: 1.7 }}>
         <MetricCard label="Intelligence records" value={data.totalRecordCount.toLocaleString("en-IN")} helper="Across connected Lifestyle workspaces" />
         <MetricCard label="Connected organisations" value={data.organizations.length} helper="Mapped to the Control Plane" />
         <MetricCard label="Pillars configured" value={data.pillars.length} helper="Loaded from the customer pillar catalogue" />
@@ -128,13 +125,9 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       </Box>
 
       <Card variant="outlined">
-        <CardContent sx={{ p: { xs: 2, md: 2.6 } }}>
+        <CardContent sx={{ p: { xs: 2, md: 2 } }}>
           <Stack spacing={1.8}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 750 }}>Intelligence filters</Typography>
-              <Typography variant="body2" color="text.secondary">Filter by connected workspace, pillar, category, record type and verification status.</Typography>
-            </Box>
-            <Box component="form" method="get" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", xl: "repeat(4,minmax(0,1fr))" }, gap: 1.5 }}>
+            <Box component="form" method="get" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(4,minmax(0,1fr))" }, gap: 1.5 }}>
               <TextField
                 name="q"
                 label="Search intelligence"
@@ -184,7 +177,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
                   ))}
                 </Select>
               </FormControl>
-              <Stack direction="row" spacing={1} sx={{ gridColumn: { xs: "auto", sm: "1 / -1" }, justifyContent: "flex-end", alignItems: "center" }}>
+              <Stack direction="row" spacing={1} sx={{ gridColumn: { xs: "auto", sm: "1 / -1", lg: "span 2" }, justifyContent: "flex-end", alignItems: "center" }}>
                 <Button component={NextLink} href="/intelligence" variant="text" color="inherit">Clear filters</Button>
                 <Button type="submit" variant="contained">Apply filters</Button>
               </Stack>
@@ -193,8 +186,10 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
         </CardContent>
       </Card>
 
+      <details className="panel disclosure">
+        <summary>Browse pillar catalogue ({data.pillars.length})</summary>
       <Card variant="outlined">
-        <CardContent sx={{ p: { xs: 2, md: 2.6 } }}>
+        <CardContent sx={{ p: { xs: 2, md: 2 } }}>
           <Stack spacing={1.6}>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1, flexWrap: "wrap" }}>
               <Box>
@@ -204,7 +199,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
               <Chip size="small" label={data.pillars.length + " configured"} variant="outlined" />
             </Box>
             {data.pillars.length ? (
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", xl: "repeat(3,minmax(0,1fr))" }, gap: 1 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(3,minmax(0,1fr))" }, gap: 1 }}>
                 {data.pillars.map((pillar) => {
                   const enabledCount = pillar.enabledOrganizationIds.length;
                   const enabled = filters.organizationId
@@ -242,6 +237,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
         </CardContent>
       </Card>
 
+      </details>
       <Card variant="outlined">
         <CardContent sx={{ p: 0 }}>
           <Box sx={{ p: 2.4, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap", borderBottom: "1px solid", borderColor: "divider" }}>
@@ -251,7 +247,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
                 {data.filteredRecordCount.toLocaleString("en-IN")} matching records · sorted by most recently updated
               </Typography>
             </Box>
-            <Chip size="small" label="CUSTOMER SOURCE OF TRUTH" color="primary" variant="outlined" />
+            <Chip size="small" label="Lifestyle" color="primary" variant="outlined" />
           </Box>
           {data.records.length ? (
             <TableContainer sx={{ overflowX: "auto" }}>
@@ -294,7 +290,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
                       </TableCell>
                       <TableCell sx={{ whiteSpace: "nowrap" }}>{dateLabel(record.updatedAt)}</TableCell>
                       <TableCell>
-                        <Button component={NextLink} href={"/intelligence/" + record.id} size="small" variant="outlined">Inspect</Button>
+                        <Button component={NextLink} href={"/intelligence/" + record.id + buildPageHref(filterQuery,data.page).slice("/intelligence".length)} size="small" variant="outlined">Inspect</Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -335,12 +331,6 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
         </CardContent>
       </Card>
 
-      <Alert severity="info">
-        This release is read-only. It does not insert, edit, verify, archive or publish intelligence. Records remain in their customer project; future injection and editing controls are reserved for Phases 4(ii) and 4(iii).
-      </Alert>
-      <Typography variant="caption" color="text.secondary">
-        Signed in as {actor.displayName || actor.email || "Super Admin"} · Lifestyle Rivalmap adapter · Phase 4(i)
-      </Typography>
     </Stack>
   );
 }

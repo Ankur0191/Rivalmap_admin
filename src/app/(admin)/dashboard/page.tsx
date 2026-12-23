@@ -1,91 +1,72 @@
-import type { Metadata } from "next";
-import NextLink from "@/components/ui/next-link";
-import {
-  ApartmentRounded,
-  StorageRounded,
-  HistoryRounded,
-  ShieldRounded,
-  ArrowForwardRounded,
-  CheckCircleOutlineRounded,
-  LockOutlined,
-  PeopleAltRounded,
-} from "@mui/icons-material";
-import { Alert, Box, Button, Card, CardContent, Chip, Stack, Typography } from "@mui/material";
-import { MetricCard } from "@/components/ui/metric-card";
+import { Alert, Button, Stack } from "@mui/material";
+import { ApartmentRounded, StorageRounded, HistoryRounded, ShieldRounded } from "@mui/icons-material";
+import { requirePlatformAdmin } from "@/lib/auth/require-platform-admin";
+import { createControlPlaneAdminClient } from "@/lib/supabase/admin";
 import { getDashboardMetrics } from "@/lib/data/dashboard";
+import { Metrics, Status } from "@/components/ui/metrics";
 
-export const metadata: Metadata = { title: "Command Centre" };
-
-const modules = [
-  { title: "Project Registry", description: "Inspect registered projects and their connection status.", href: "/projects", label: "Directory" },
-  { title: "Organization Directory", description: "View global organizations and their project connections.", href: "/organizations", label: "Workspaces" },
-  { title: "Users & Executives", description: "Manage platform administrators and inspect customer users and executive leadership.", href: "/users", label: "Accounts" },
-  { title: "Intelligence Explorer", description: "Inspect pillar records, source evidence and customer visibility.", href: "/intelligence", label: "Explorer" },
-  { title: "Editorial & Reviews", description: "Review discovered intelligence and manage publication decisions.", href: "/editorial", label: "Reviews" },
-  { title: "Product Analytics", description: "Understand screen engagement, interactions and user journeys.", href: "/analytics", label: "TIC activity" },
-  { title: "Audit Logs", description: "Inspect platform-wide administrative actions and change history.", href: "/audit", label: "History" },
-];
+export const metadata = { title: "Overview" };
 
 export default async function DashboardPage() {
-  const metrics = await getDashboardMetrics();
-  const configured = metrics !== null;
-
-  return (
-    <Stack spacing={3}>
-      <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
-        <Box>
-          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1.1 }}>RIVALMAP PLATFORM</Typography>
-          <Typography variant="h4" sx={{ mt: 0.3 }}>Command Centre</Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.7 }}>One control plane for every Rivalmap product and customer workspace.</Typography>
-        </Box>
-        <Chip icon={<CheckCircleOutlineRounded />} label={configured ? "Control Plane connected" : "Setup required"} color={configured ? "success" : "warning"} variant="outlined" />
-      </Box>
-
-      {!configured ? (
-        <Alert severity="info" icon={<LockOutlined />}>
-          <strong>Control Plane connection is pending.</strong> The application shell is ready. Connect the dedicated Supabase project, apply the foundation migration and bootstrap the first Super Admin to enable live metrics.
-        </Alert>
-      ) : null}
-
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", xl: "repeat(4,minmax(0,1fr))" }, gap: 2 }}>
-        <MetricCard label="Registered projects" value={metrics ? String(metrics.projects) : "—"} helper={configured ? "Across connected Supabase accounts" : "Awaiting Control Plane"} icon={<StorageRounded />} />
-        <MetricCard label="Organizations" value={metrics ? String(metrics.organizations) : "—"} helper="Global organization registry" icon={<ApartmentRounded />} />
-        <MetricCard label="Active administrators" value={metrics ? String(metrics.admins) : "—"} helper="Platform-level access" icon={<ShieldRounded />} />
-        <MetricCard label="Admin actions · 24h" value={metrics ? String(metrics.recentAdminActions) : "—"} helper="Recorded in the audit ledger" icon={<HistoryRounded />} />
-      </Box>
-
-      <Box>
-        <Stack direction="row" sx={{ mb: 1.6, alignItems: "center", justifyContent: "space-between" }}>
-          <Typography variant="h6">Platform modules</Typography>
-          <Typography variant="caption" color="text.secondary">Choose a workspace tool</Typography>
-        </Stack>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2,minmax(0,1fr))", xl: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
-          {modules.map((module) => (
-            <Card key={module.title} sx={{ height: "100%" }}>
-              <CardContent sx={{ p: 2.4, height: "100%", display: "flex", flexDirection: "column" }}>
-                <Stack direction="row" sx={{ mb: 1.2, justifyContent: "space-between", alignItems: "center" }}>
-                  <Typography sx={{ fontWeight: 750 }}>{module.title}</Typography>
-                  <Chip size="small" label={module.label} variant="outlined" />
-                </Stack>
-                <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, flex: 1 }}>{module.description}</Typography>
-                <Button component={NextLink} href={module.href} endIcon={<ArrowForwardRounded />} sx={{ alignSelf: "flex-start", mt: 2, px: 0 }}>Open module</Button>
-              </CardContent>
-            </Card>
-          ))}
-        </Box>
-      </Box>
-
-      <Card sx={{ bgcolor: "#142b46", color: "#fff", border: 0 }}>
-        <CardContent sx={{ p: { xs: 2.5, md: 3 } }}>
-          <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ alignItems: { xs: "flex-start", md: "center" }, justifyContent: "space-between" }}>
-            <Box>
-              <Typography variant="h6" sx={{ color: "#fff" }}>Built for platform-wide visibility</Typography>
-              <Typography variant="body2" sx={{ color: "rgba(255,255,255,.7)", mt: 0.5 }}>Customer databases remain independent. Elevated access is mediated through server-side project adapters.</Typography>
-            </Box>
-            <Chip icon={<PeopleAltRounded />} label="SECURE CONTROL PLANE" sx={{ bgcolor: "rgba(255,255,255,.12)", color: "#fff", fontWeight: 700 }} />
-          </Stack>
-        </CardContent>
-      </Card>
-    </Stack>
-  );
+  const actor = await requirePlatformAdmin();
+  const elevated = actor.roles.includes("super_admin");
+  const db = createControlPlaneAdminClient();
+  const [metrics,projects,events] = await Promise.all([
+    getDashboardMetrics(),
+    db.from("platform_projects").select("id,display_name,region,connection_status")
+      .eq("lifecycle_status","active").order("display_name"),
+    db.from("admin_audit_events").select("id,action,summary,created_at")
+      .order("created_at",{ascending:false}).limit(5),
+  ]);
+  const active = projects.data || [];
+  const pending = active.filter(p=>p.connection_status!=="connected");
+  const sorted = [...pending,...active.filter(p=>p.connection_status==="connected")];
+  return <Stack>
+    <div className="heading">
+      <div><h1>Platform overview</h1><p>Workspace health and administrative activity</p></div>
+      <div className="actions">
+        <Button variant="outlined" href="/users">Manage access</Button>
+        <Button variant="contained" href={elevated ? "/analytics" : "/organizations"}>{elevated ? "View member activity" : "View organizations"} →</Button>
+      </div>
+    </div>
+    {!metrics && <Alert severity="warning">Platform totals are unavailable. Refresh to retry.</Alert>}
+    <Metrics items={[
+      {label:"Registered projects",value:metrics?.projects??"—",icon:<StorageRounded fontSize="small"/>,href:"/projects"},
+      {label:"Organizations",value:metrics?.organizations??"—",icon:<ApartmentRounded fontSize="small"/>,href:"/organizations"},
+      {label:"Active admins",value:metrics?.admins??"—",icon:<ShieldRounded fontSize="small"/>,href:"/users"},
+      {label:"Admin actions · 24h",value:metrics?.recentAdminActions??"—",icon:<HistoryRounded fontSize="small"/>,href:"/audit?days=1"},
+    ]}/>
+    <div className="columns">
+      <Stack spacing={2} sx={{minWidth:0}}>
+        <section className="panel">
+          <div className="panelHead"><h2>Active projects</h2><a href="/projects" className="jump">All projects →</a></div>
+          {projects.error ? <p className="entry">Project health unavailable.</p> : !active.length ? <p className="entry">No active projects.</p> : <>
+            <div className="entry">
+              <strong>{active.length-pending.length} of {active.length} connected</strong>
+              <div className="track" style={{width:"100%",height:7}}><i style={{width:(1-pending.length/active.length)*100+"%",background:"#11977c"}}/></div>
+            </div>
+            {sorted.slice(0,5).map(p=><div key={p.id} className="entry line">
+              <div><strong>{p.display_name}</strong><small>{p.region}</small></div><Status value={p.connection_status}/>
+            </div>)}
+          </>}
+        </section>
+        <section className="panel">
+          <div className="panelHead"><h2>Quick actions</h2></div>
+          <div className="entry actions">
+            <Button href="/organizations/new">+ New organization</Button>
+            {elevated && <Button href="/editorial">Review articles</Button>}
+            <Button href="/notifications">Check alerts</Button>
+          </div>
+        </section>
+      </Stack>
+      <section className="panel">
+        <div className="panelHead"><h2>Latest admin actions</h2><a href="/audit" className="jump">Audit log →</a></div>
+        {events.error ? <p className="entry">Audit feed unavailable.</p> : !events.data?.length ? <p className="entry">No actions recorded yet.</p> :
+          events.data.map(e=><div className="entry" key={e.id}>
+            <strong>{e.summary || e.action}</strong>
+            <small>{e.action} · {new Date(e.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})} IST</small>
+          </div>)}
+      </section>
+    </div>
+  </Stack>;
 }

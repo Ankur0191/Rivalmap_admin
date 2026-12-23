@@ -43,8 +43,18 @@ function dateLabel(value: unknown) {
     : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-export default async function OrganizationsPage() {
+export default async function OrganizationsPage({searchParams}:{searchParams:Promise<{q?:string;state?:string}>}) {
   const organizations = await getOrganizationDirectory();
+  const params = await searchParams;
+  const q = typeof params.q==="string" ? params.q.trim().slice(0,100) : "";
+  const state = ["pending","active","unconnected"].find(v=>v===params.state) || "";
+  const directory = organizations.filter(org=>{
+    if (state==="pending" && org.metadata.ceo_claim_status!=="pending" && org.metadata.onboarding_status!=="pending_ceo_claim") return false;
+    if (state==="active" && org.lifecycleStatus!=="active") return false;
+    if (state==="unconnected" && org.connections.some(c=>c.status==="connected")) return false;
+    return (org.name+" "+org.slug).toLowerCase().includes(q.toLowerCase());
+  });
+  const suffix = q || state ? "?"+new URLSearchParams({q,state}) : "";
   const activeCount = organizations.filter((item) => item.lifecycleStatus === "active").length;
   const claimPendingCount = organizations.filter((item) =>
     item.metadata.ceo_claim_status === "pending" ||
@@ -66,12 +76,9 @@ export default async function OrganizationsPage() {
     <Stack spacing={3}>
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", md: "flex-end" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>
-            PLATFORM
-          </Typography>
           <Typography variant="h4">Organizations</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.7 }}>
-            Global organization registry, customer workspaces and executive ownership.
+            Manage customer workspaces, connections and CEO claims.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1}>
@@ -85,35 +92,31 @@ export default async function OrganizationsPage() {
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
-        <Card><CardContent sx={{ p: 2.4 }}>
+        <Card><CardContent sx={{ p: 1.8 }}>
           <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography color="text.secondary" variant="body2">Registered organizations</Typography>
             <ApartmentRounded color="primary" />
           </Stack>
           <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{organizations.length}</Typography>
-          <Typography variant="caption" color="text.secondary">Canonical platform records</Typography>
+
         </CardContent></Card>
-        <Card><CardContent sx={{ p: 2.4 }}>
+        <Card><CardContent sx={{ p: 1.8 }}>
           <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography color="text.secondary" variant="body2">Active workspaces</Typography>
             <CheckCircleOutlineRounded color="success" />
           </Stack>
           <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{activeCount}</Typography>
-          <Typography variant="caption" color="text.secondary">Ready for customer operations</Typography>
+
         </CardContent></Card>
-        <Card><CardContent sx={{ p: 2.4 }}>
+        <Card><CardContent sx={{ p: 1.8 }}>
           <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <Typography color="text.secondary" variant="body2">Awaiting CEO claim</Typography>
             <ScheduleRounded color="warning" />
           </Stack>
           <Typography variant="h4" sx={{ mt: 1, fontWeight: 750 }}>{claimPendingCount}</Typography>
-          <Typography variant="caption" color="text.secondary">Pre-provisioned, unclaimed tenants</Typography>
+
         </CardContent></Card>
       </Box>
-
-      <Alert severity="info">
-        Customer workspaces remain in their own project database. This directory mirrors their canonical identity and connection state; CEO claim and membership are completed inside the customer workspace.
-      </Alert>
 
       <Alert severity={scheduledMonitor?.status === "healthy" ? "success" : scheduledMonitor?.status === "degraded" ? "warning" : "info"}>
         <Stack spacing={0.4}>
@@ -128,11 +131,14 @@ export default async function OrganizationsPage() {
         </Stack>
       </Alert>
 
-      <OrganizationReconciliationControls adapterReady={hasLifestyleAdminConfiguration()} />
+      <details className="panel disclosure">
+        <summary>Workspace reconciliation</summary>
+        <OrganizationReconciliationControls adapterReady={hasLifestyleAdminConfiguration()} />
+      </details>
 
       <Card>
         <CardContent sx={{ p: 0 }}>
-          <Box sx={{ p: 2.5, borderBottom: "1px solid", borderColor: "divider" }}>
+          <Box sx={{ p: 1.8, borderBottom: "1px solid", borderColor: "divider" }}>
             <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: { xs: "flex-start", sm: "center" }, gap: 1 }}>
               <Box>
                 <Typography sx={{ fontWeight: 750 }}>Organization directory</Typography>
@@ -140,11 +146,18 @@ export default async function OrganizationsPage() {
                   {connectedCount} of {organizations.length} organizations have a verified project connection
                 </Typography>
               </Box>
-              <Chip size="small" label="CONTROL PLANE" color="primary" variant="outlined" />
+              <form method="get" className="filters" style={{padding:0}}>
+                <label>Organization<input type="search" name="q" placeholder="Name or slug" defaultValue={q}/></label>
+                <label>Show<select name="state" defaultValue={state}>
+                  <option value="">All organizations</option><option value="active">Active</option>
+                  <option value="pending">Awaiting CEO claim</option><option value="unconnected">No connection</option>
+                </select></label>
+                <Button type="submit" variant="contained">Find</Button><Button href="/organizations">Reset</Button>
+              </form>
             </Stack>
           </Box>
 
-          {organizations.length ? (
+          {directory.length ? (
             <TableContainer sx={{ overflowX: "auto" }}>
               <Table sx={{ minWidth: 1040 }}>
                 <TableHead>
@@ -160,7 +173,7 @@ export default async function OrganizationsPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {organizations.map((organization) => {
+                  {directory.map((organization) => {
                     const connection = organization.connections.find((item) => item.projectCode === "lifestyle_rivalmap") ?? organization.connections[0];
                     const health = (connection?.metadata.health_check ?? null) as { status?: string; drift_count?: number; checked_at?: string } | null;
                     const claimStatus = String(organization.metadata.ceo_claim_status ?? "unknown");
@@ -224,7 +237,7 @@ export default async function OrganizationsPage() {
                           <Typography variant="body2">{dateLabel(connection?.lastVerifiedAt) ?? "—"}</Typography>
                         </TableCell>
                         <TableCell>
-                          <Button component={NextLink} href={"/organizations/" + organization.id} size="small" variant="outlined">
+                          <Button component={NextLink} href={"/organizations/" + organization.id + suffix} size="small" variant="outlined">
                             Manage
                           </Button>
                         </TableCell>
@@ -236,9 +249,9 @@ export default async function OrganizationsPage() {
             </TableContainer>
           ) : (
             <Box sx={{ p: 5, textAlign: "center" }}>
-              <Typography sx={{ fontWeight: 750 }}>No organizations are registered</Typography>
+              <Typography sx={{ fontWeight: 750 }}>{suffix ? "No matching organizations" : "No organizations are registered"}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.7 }}>
-                Organizations will appear here after their customer workspace is provisioned and mapped to a registered project.
+                {suffix ? "Clear the filters to view all workspaces." : "Create an organization to get started."}
               </Typography>
             </Box>
           )}

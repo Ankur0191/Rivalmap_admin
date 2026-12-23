@@ -41,20 +41,22 @@ export default async function Settings({params,searchParams}:{
   const days = (await cookies()).get("rm-period-"+actor.userId)?.value || "7";
   const result = (await searchParams).result;
   return <Stack spacing={2.5}>
-    <Typography variant="h4">Platform settings</Typography>
+    <div className="heading"><div><h1>Settings</h1><p>Personal preferences, session security and connected services</p></div></div>
     {result === "saved" && <Alert severity="success">Preferences saved.</Alert>}
     {(result === "invalid" || result === "failed") && <Alert severity="error">Could not save your preferences. Check your name and try again.</Alert>}
-    <Card><CardContent><Stack component="form" action={saveSettings} spacing={2} sx={{maxWidth:420}}>
+    <div className="columns prefs">
+    <Card><CardContent><Stack component="form" action={saveSettings} spacing={2} sx={{width:"100%"}}>
       <Typography variant="h6">Your account</Typography>
-      <Typography>{actor.email} · {actor.roles.join(", ")}</Typography>
-      <label>Display name<input name="name" style={{display:"block",width:"100%",padding:10}} required maxLength={80} defaultValue={actor.displayName||""}/></label>
+      <Typography>{actor.email} · {actor.roles.map(role=>role.replaceAll("_"," ")).join(", ")}</Typography>
+      <label>Display name<input name="name"  required maxLength={80} defaultValue={actor.displayName||""}/></label>
       <label>Default analytics period on this browser
-        <select style={{display:"block",width:"100%",padding:10}} name="days" defaultValue={days}>
+        <select  name="days" defaultValue={days}>
           <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
         </select>
       </label>
       <Button type="submit" variant="contained">Save preferences</Button>
     </Stack></CardContent></Card>
+    <Stack spacing={2}>
     <Card><CardContent>
       <Typography variant="h6">Session security</Typography>
       <Typography>{assurance.error ? "Verification status unavailable" : assurance.data.currentLevel === "aal2" ? "Multi-factor verification completed" : "Single-factor session"}</Typography>
@@ -66,5 +68,6 @@ export default async function Settings({params,searchParams}:{
       <Typography>Lifestyle · {hasLifestyleAdminConfiguration() ? "Configured" : "Missing credentials"}</Typography>
       <Button href="/projects">Project registry</Button><Button href="/notifications">Check operations</Button>
     </CardContent></Card>
+    </Stack></div>
   </Stack>;
 }

@@ -9,5 +9,5 @@ export default async function AdminLayout({
 }) {
   const admin = await requirePlatformAdmin();
 
-  return <AdminShell admin={admin}>{children}</AdminShell>;
+  return <AdminShell admin={{email:admin.email, displayName:admin.displayName, roles:admin.roles}}>{children}</AdminShell>;
 }

@@ -4,7 +4,7 @@ import NextLink from "@/components/ui/next-link";
 import {
   Alert,
   Box,
-  Breadcrumbs,
+  
   Button,
   Card,
   CardContent,
@@ -19,7 +19,7 @@ import { hasLifestyleAdminConfiguration } from "@/lib/supabase/lifestyle-admin";
 import { OrganizationClaimControls } from "@/components/organizations/organization-claim-controls";
 import { OrganizationHealthControls } from "@/components/organizations/organization-health-controls";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { searchParams: Promise<Record<string,string|string[]|undefined>>; params: Promise<{ id: string }> };
 
 export const metadata: Metadata = { title: "Organization details" };
 
@@ -29,7 +29,13 @@ function dateLabel(value: unknown) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
 }
 
-export default async function OrganizationDetailPage({ params }: Props) {
+export default async function OrganizationDetailPage({ params, searchParams }: Props) {
+  const search = await searchParams;
+  const back = new URLSearchParams();
+  for (const field of ["q","state"]) {
+    const value = search[field];
+    if (typeof value==="string" && value) back.set(field,value);
+  }
   const { id } = await params;
   const organizations = await getOrganizationDirectory();
   const organization = organizations.find((item) => item.id === id);
@@ -62,17 +68,12 @@ export default async function OrganizationDetailPage({ params }: Props) {
 
   return (
     <Stack spacing={3}>
-      <Breadcrumbs>
-        <NextLink href="/organizations">Organizations</NextLink>
-        <Typography color="text.primary">{organization.name}</Typography>
-      </Breadcrumbs>
       <Box sx={{ display: "flex", alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
-          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800, letterSpacing: 1 }}>ORGANIZATION</Typography>
           <Typography variant="h4">{organization.name}</Typography>
           <Typography color="text.secondary" sx={{ mt: 0.7 }}>{organization.slug} · {organization.industry?.replaceAll("_", " ") ?? "Unclassified"}</Typography>
         </Box>
-        <Button component={NextLink} href="/organizations" variant="outlined" startIcon={<ArrowBackRounded />}>Back to directory</Button>
+        <Button component={NextLink} href={"/organizations"+(back.size ? "?"+back : "")} variant="outlined" startIcon={<ArrowBackRounded />}>Back to directory</Button>
       </Box>
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3,minmax(0,1fr))" }, gap: 2 }}>
